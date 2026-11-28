@@ -1,0 +1,3 @@
+- Del til Feditastic fra andre apper: tekst, lenker, bilder og video åpnes som et nytt innlegg
+- Rediger din egen profil: visningsnavn, bio, profilfelt, profilbilde og toppbilde
+- Hold inne Profil i bunnmenyen for å bytte bruker

@@ -1,0 +1,3 @@
+- Share to Feditastic from other apps: text, links, images and video open as a new post
+- Edit your own profile: display name, bio, profile fields, profile picture and header image
+- Long-press Profile in the bottom bar to switch account
