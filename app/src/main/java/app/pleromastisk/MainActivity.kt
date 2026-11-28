@@ -4,6 +4,8 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
+import androidx.core.content.IntentCompat
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -27,6 +29,8 @@ import app.pleromastisk.ui.FontSize
 import app.pleromastisk.ui.PT
 import app.pleromastisk.ui.PendingCompose
 import app.pleromastisk.ui.PendingNotifications
+import app.pleromastisk.ui.PendingShare
+import app.pleromastisk.ui.SharedContent
 import app.pleromastisk.ui.PleromastiskRoot
 import app.pleromastisk.ui.PleromastiskTheme
 import app.pleromastisk.vm.AuthViewModel
@@ -89,6 +93,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE) {
+            // Delt fra en annen app: åpne skriveskjermen for den aktive brukeren med innholdet
+            readShare(intent)?.let {
+                PendingShare.content.value = it
+                PendingCompose.requested.value = PendingCompose.ANY
+            }
+            return
+        }
         if (intent?.action == ACTION_COMPOSE) {
             // Snarveien for en bestemt bruker: bytt til den brukeren først
             val key = intent.getStringExtra(Shortcuts.EXTRA_ACCOUNT)
@@ -104,6 +116,29 @@ class MainActivity : ComponentActivity() {
             PendingNotifications.requested.value = key ?: PendingCompose.ANY
         }
         intent?.data?.let { auth.handleRedirect(it) }
+    }
+
+    /** Tekst (med eventuelt emne, f.eks. tittelen på en artikkel) og bilder/video fra dele-knappen. */
+    private fun readShare(intent: Intent): SharedContent? {
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+        val body = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        val text = when {
+            subject.isBlank() -> body
+            body.isBlank() -> subject
+            body.contains(subject) -> body
+            else -> "$subject\n$body"
+        }
+        val streams: List<Uri> = if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+            IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+        } else {
+            listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+        }
+        val media = streams.filter { uri ->
+            val type = contentResolver.getType(uri) ?: intent.type.orEmpty()
+            type.startsWith("image/") || type.startsWith("video/")
+        }
+        if (text.isBlank() && media.isEmpty()) return null
+        return SharedContent(text, media)
     }
 
     companion object {

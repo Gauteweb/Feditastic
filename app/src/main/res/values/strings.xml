@@ -33,6 +33,29 @@
     <string name="logout">Log out</string>
     <string name="switch_account">Switch account</string>
     <string name="avatar_description">Profile picture of %1$s</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="edit_profile_display_name">Display name</string>
+    <string name="edit_profile_bio">Bio</string>
+    <string name="edit_profile_change_avatar">Change profile picture</string>
+    <string name="edit_profile_change_header">Change header image</string>
+    <string name="edit_profile_image_hint">Tap an image to change it.</string>
+    <string name="edit_profile_save">Save</string>
+    <string name="edit_profile_saving">Saving…</string>
+    <string name="edit_profile_saved">Profile updated</string>
+    <string name="edit_profile_discard_title">Discard changes?</string>
+    <string name="edit_profile_discard_text">The changes to your profile have not been saved.</string>
+    <string name="edit_profile_discard">Discard</string>
+    <string name="edit_profile_keep">Keep editing</string>
+    <string name="edit_profile_fields">Profile fields</string>
+    <string name="edit_profile_fields_count">%1$d of %2$d</string>
+    <string name="edit_profile_fields_hint">Shown as a table on your profile. Links can be verified by the server.</string>
+    <string name="edit_profile_field_number">Field %d</string>
+    <string name="edit_profile_field_name">Label</string>
+    <string name="edit_profile_field_value">Content</string>
+    <string name="edit_profile_field_add">Add field</string>
+    <string name="edit_profile_field_remove">Remove field</string>
+    <string name="edit_profile_field_up">Move up</string>
+    <string name="edit_profile_field_down">Move down</string>
     <string name="switch_account_active">Active account</string>
     <string name="add_account">Add account</string>
     <string name="add_account_intro">Log in with another account. You can switch between your accounts with “Switch account” on the profile page.</string>
@@ -292,4 +315,5 @@
         <item quantity="one">%d new follower</item>
         <item quantity="other">%d new followers</item>
     </plurals>
+    <string name="share_too_many_media">Only four images or videos can be attached; the rest were skipped</string>
 </resources>

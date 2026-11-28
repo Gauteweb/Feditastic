@@ -493,6 +493,7 @@ fun AccountScreen(
     actions: StatusActions,
     onLogout: () -> Unit,
     onSwitchAccount: () -> Unit,
+    onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val account by vm.account.collectAsStateWithLifecycle()
@@ -546,9 +547,11 @@ fun AccountScreen(
                         }
                         Spacer(Modifier.height(12.dp))
                         if (isMe) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                PButton(stringResource(R.string.logout), onLogout)
-                                PButton(stringResource(R.string.switch_account), onSwitchAccount)
+                            // Tre små knapper som deler linjen likt
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                PButton(stringResource(R.string.edit_profile), onEditProfile, Modifier.weight(1f), compact = true)
+                                PButton(stringResource(R.string.switch_account), onSwitchAccount, Modifier.weight(1f), compact = true)
+                                PButton(stringResource(R.string.logout), onLogout, Modifier.weight(1f), compact = true)
                             }
                         } else {
                             val r = relationship

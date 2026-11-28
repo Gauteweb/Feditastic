@@ -195,7 +195,7 @@ fun ComposeScreen(
         }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { uris ->
+    fun addMedia(uris: List<Uri>) {
         uris.forEach { uri ->
             if (attachments.size >= 4) return@forEach
             val key = uri.toString()
@@ -211,6 +211,24 @@ fun ComposeScreen(
                     attachments.removeAll { it.key == key }
                     Graph.toast(Graph.str(R.string.compose_upload_failed) + ": " + e.userMessage())
                 }
+            }
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(4)) { addMedia(it) }
+
+    // Delt fra en annen app: legg teksten til i innlegget og last opp bildene/videoene
+    if (!editing) {
+        LaunchedEffect(Unit) {
+            PendingShare.content.collect { shared ->
+                if (shared == null) return@collect
+                PendingShare.content.value = null
+                if (shared.text.isNotBlank()) {
+                    val joined = if (text.text.isBlank()) shared.text else text.text.trimEnd() + "\n\n" + shared.text
+                    text = TextFieldValue(joined, TextRange(joined.length))
+                }
+                if (shared.media.size > 4 - attachments.size) Graph.toast(Graph.str(R.string.share_too_many_media))
+                addMedia(shared.media)
             }
         }
     }
@@ -237,17 +255,8 @@ fun ComposeScreen(
         }
     }
 
-    /** Setter inn :kortkode: der markøren står, med mellomrom rundt slik at instansen gjenkjenner den. */
     fun insertEmoji(e: Emoji) {
-        val t = text.text
-        val start = text.selection.min.coerceIn(0, t.length)
-        val end = text.selection.max.coerceIn(0, t.length)
-        val before = if (start > 0 && !t[start - 1].isWhitespace()) " " else ""
-        val insert = "$before:${e.shortcode}: "
-        text = TextFieldValue(
-            t.replaceRange(start, end, insert),
-            TextRange(start + insert.length),
-        )
+        text = text.withEmoji(e)
     }
 
     /** Markdown-knappene: omslutter markeringen eller setter tegn først på linjen. */

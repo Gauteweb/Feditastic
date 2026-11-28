@@ -19,6 +19,7 @@ Here are some screenshots showing what the app looks like. It is currently only 
 - Timelines: Home, local feed, federated posts and your own lists (choose in "Home ▾").
 - Threads, profiles with profile fields and verified links, and follow/unfollow.
 - Profiles show the user's role on the instance (e.g. admin or moderator) and mark automated accounts (bots).
+- Edit your own profile: display name, bio, profile picture and header image ("Edit profile" on your profile).
   Choose between **All posts** and **Media only** (the user's own posts with images or video).
 - Link previews, number of replies/boosts/favourites and "via <app>".
 - Custom emoji from the instance, polls, and notifications with a filter for **All** or **Replies**.
@@ -31,6 +32,7 @@ Here are some screenshots showing what the app looks like. It is currently only 
 - Visibility, content warning, up to 4 images with alt text, Markdown, emoji picker and language selection (nn, nb, en).
 - The character limit is fetched from the instance (5000 if it doesn't specify one).
 - Add users to lists from their profile.
+- Share text, links, images and video from other apps: Feditastic shows up when you tap Share, and opens a new post.
 
 **Images and video**
 - Images are shown without cropping. Tap for full screen with alt text, zoom and swiping between images.
@@ -39,7 +41,7 @@ Here are some screenshots showing what the app looks like. It is currently only 
   the image first and the text below, like in Pixelfed and Instagram. Multiple images are swiped sideways.
 
 **Navigation**
-- Bottom bar: Home · Media · Alerts · Search · Write · Profile. Long-press an icon to see its name.
+- Bottom bar: Home · Media · Alerts · Search · Write · Profile. Long-press an icon to see its name; long-press Profile to switch account.
 - Swipe between tabs. Double-tap a tab to refresh, or the top bar to scroll to the top.
 
 **Chat and more**
@@ -52,7 +54,7 @@ Here are some screenshots showing what the app looks like. It is currently only 
 
 ### Not included (yet)
 
-Full-text search in posts, Pleroma chat, sending emoji reactions, push notifications, streaming and profile editing.
+Full-text search in posts, Pleroma chat, sending emoji reactions, push notifications and streaming.
 
 ## Installing
 

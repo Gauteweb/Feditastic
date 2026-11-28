@@ -31,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.pleromastisk.Graph
 import app.pleromastisk.R
@@ -39,6 +41,16 @@ import app.pleromastisk.data.Emoji
 import app.pleromastisk.userMessage
 import coil.compose.AsyncImage
 import kotlinx.coroutines.CancellationException
+
+/** Setter inn :kortkode: der markøren står, med mellomrom rundt slik at instansen gjenkjenner den. */
+fun TextFieldValue.withEmoji(e: Emoji): TextFieldValue {
+    val t = text
+    val start = selection.min.coerceIn(0, t.length)
+    val end = selection.max.coerceIn(0, t.length)
+    val before = if (start > 0 && !t[start - 1].isWhitespace()) " " else ""
+    val insert = "$before:${e.shortcode}: "
+    return TextFieldValue(t.replaceRange(start, end, insert), TextRange(start + insert.length))
+}
 
 /** Velger for instansens egendefinerte emojier, gruppert etter kategori. */
 @Composable

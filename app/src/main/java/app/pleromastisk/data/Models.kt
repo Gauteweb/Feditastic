@@ -57,9 +57,20 @@ data class Account(
     val roles: List<AccountRole> = emptyList(),
     /** Pleroma/Akkoma: admin-/moderatorflagg (bare med hvis brukeren viser rollen sin). */
     val pleroma: AccountPleroma? = null,
+    /** Bare for egen konto (verify_credentials): bio og felt som ren tekst, til redigering. */
+    val source: AccountSource? = null,
 ) {
     val name: String get() = displayName.ifBlank { username }
 }
+
+/** Kildeteksten til egen profil. [note] og feltverdiene er ren tekst, ikke HTML. */
+@Serializable
+data class AccountSource(
+    val note: String = "",
+    val fields: List<AccountField> = emptyList(),
+    val privacy: String = "public",
+    val sensitive: Boolean = false,
+)
 
 @Serializable
 data class AccountRole(
@@ -278,6 +289,11 @@ data class InstanceInfo(
 ) {
     /** Pleroma (eller en forgrening som Akkoma), ikke Mastodon e.l. */
     val isPleroma: Boolean get() = pleroma != null || "pleroma" in version.lowercase()
+
+    /** Største antall profilfelt; Mastodon oppgir det sjelden, og har da fire. */
+    val maxProfileFields: Int
+        get() = (pleroma?.metadata?.fieldsLimits?.maxFields ?: configuration?.accounts?.maxProfileFields)
+            ?.takeIf { it > 0 } ?: 4
 }
 
 /** /api/v1/instance/extended_description (Mastodon 4+): den lange «Om»-teksten som HTML. */
@@ -289,7 +305,14 @@ data class ExtendedDescription(val content: String = "")
 data class InstanceRule(val id: String = "", val text: String = "", val hint: String = "")
 
 @Serializable
-data class InstanceConfig(val statuses: StatusesConfig? = null)
+data class InstanceConfig(
+    val statuses: StatusesConfig? = null,
+    val accounts: AccountsConfig? = null,
+)
+
+/** Grenser for kontoer (GoToSocial og nyere Mastodon oppgir antall profilfelt her). */
+@Serializable
+data class AccountsConfig(@SerialName("max_profile_fields") val maxProfileFields: Int? = null)
 
 @Serializable
 data class StatusesConfig(
@@ -304,6 +327,15 @@ data class PleromaInfo(val metadata: PleromaMetadata? = null)
 @Serializable
 data class PleromaMetadata(@SerialName("post_formats") val postFormats: List<String> = emptyList(),
     val features: List<String> = emptyList(),
+    @SerialName("fields_limits") val fieldsLimits: FieldsLimits? = null,
+)
+
+/** Pleroma: hvor mange profilfelt en bruker kan ha, og hvor lange de kan være. */
+@Serializable
+data class FieldsLimits(
+    @SerialName("max_fields") val maxFields: Int? = null,
+    @SerialName("name_length") val nameLength: Int? = null,
+    @SerialName("value_length") val valueLength: Int? = null,
 )
 
 /**

@@ -175,6 +175,13 @@ class AuthViewModel : ViewModel() {
         if (store.token != null) startSession()
     }
 
+    /** Egen profil er endret: vis det nye navnet og bildet overalt (også i kontobytteren og snarveiene). */
+    fun profileUpdated(me: Account) {
+        val key = store.activeKey ?: return
+        store.updateAccount(key) { it.copy(acct = me.acct, displayName = me.name, avatar = me.avatar) }
+        _state.update { it.copy(me = me, accounts = store.accounts) }
+    }
+
     private suspend fun loadSession(key: String) {
         val me = api.verifyCredentials()
         val info = runCatching { api.instanceInfo() }.getOrNull()

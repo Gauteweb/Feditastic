@@ -115,6 +115,7 @@ import app.pleromastisk.data.MediaAttachment
 import app.pleromastisk.data.Status
 import app.pleromastisk.data.TimelineKind
 import app.pleromastisk.vm.AccountViewModel
+import app.pleromastisk.vm.EditProfileViewModel
 import app.pleromastisk.vm.AuthState
 import app.pleromastisk.vm.AuthViewModel
 import app.pleromastisk.vm.ListTimelineViewModel
@@ -143,6 +144,7 @@ private const val PROFILE = "profile"
 private const val INSTANCE_ABOUT = "instance_about"
 private const val CHAT = "chat"
 private const val COMPOSE_BASE = "compose"
+private const val EDIT_PROFILE = "edit_profile"
 private const val COMPOSE =
     "compose?replyId={replyId}&replyMentions={replyMentions}&replyTags={replyTags}&replyVis={replyVis}&editId={editId}"
 
@@ -154,6 +156,17 @@ private const val COMPOSE =
 object PendingCompose {
     const val ANY = ""
     val requested = MutableStateFlow<String?>(null)
+}
+
+/** Tekst og bilder/video som er delt til appen fra en annen app (dele-knappen). */
+data class SharedContent(val text: String, val media: List<android.net.Uri>)
+
+/**
+ * Det som sist ble delt til appen. Skriveskjermen henter det (og nullstiller) når den vises,
+ * eller med en gang hvis den allerede er åpen.
+ */
+object PendingShare {
+    val content = MutableStateFlow<SharedContent?>(null)
 }
 
 /** Som [PendingCompose], men for trykk på timesoppsummeringen: åpner Varsler-fanen. */
@@ -233,7 +246,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    val showChrome = route != null && !route.startsWith(COMPOSE_BASE)
+    val showChrome = route != null && !route.startsWith(COMPOSE_BASE) && route != EDIT_PROFILE
     val me = state.me
 
     // Valgt feed i «Hjem» og «Bilder», hver for seg (null = vanlig hjemmetidslinje)
@@ -415,6 +428,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                 onNavigate = ::go,
                 onDoubleTap = { scrollToTop.tryEmit(Unit); refreshRequests.tryEmit(Unit) },
                 onCompose = { nav.navigate(COMPOSE_BASE) },
+                onSwitchAccount = { showSwitcher = true },
             ) },
     ) { pad ->
         CompositionLocalProvider(
@@ -500,10 +514,12 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                         key = "me_${me.id}",
                         factory = viewModelFactory { initializer { AccountViewModel(me.id) } },
                     )
+                    LaunchedEffect(me) { vm.showUpdated(me) }
                     AccountScreen(
                         me.id, true, vm, actionsFor(vm, pin = true),
                         onLogout = { auth.logout() },
                         onSwitchAccount = { showSwitcher = true },
+                        onEditProfile = { nav.navigate(EDIT_PROFILE) },
                     )
                 }
             }
@@ -531,10 +547,20 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     key = "acc_$id",
                     factory = viewModelFactory { initializer { AccountViewModel(id) } },
                 )
+                LaunchedEffect(me) { me?.let(vm::showUpdated) }
                 AccountScreen(
                     id, id == me?.id, vm, actionsFor(vm, pin = id == me?.id),
                     onLogout = { auth.logout() },
                     onSwitchAccount = { showSwitcher = true },
+                    onEditProfile = { nav.navigate(EDIT_PROFILE) },
+                )
+            }
+            composable(EDIT_PROFILE) {
+                val vm: EditProfileViewModel = viewModel(key = "edit_profile_${state.activeKey}")
+                EditProfileScreen(
+                    vm,
+                    onSaved = { updated -> auth.profileUpdated(updated); nav.popBackStack() },
+                    onClose = { nav.popBackStack() },
                 )
             }
             composable("thread/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
@@ -635,7 +661,7 @@ private fun PTopBar(
     }
 }
 
-/** Bunnlinje: Hjem · Bilder · Varsler · Søk · [Skriv] · Profil */
+/** Bunnlinje: Hjem · Bilder · Varsler · Søk · [Skriv] · Profil (langt trykk: bytt bruker) */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PBottomBar(
@@ -643,6 +669,7 @@ private fun PBottomBar(
     onNavigate: (String) -> Unit,
     onDoubleTap: () -> Unit,
     onCompose: () -> Unit,
+    onSwitchAccount: () -> Unit,
 ) {
     // Bare ikoner; hold inne et ikon for å se hva det heter (forsvinner av seg selv etter litt)
     var peek by remember { mutableStateOf<Int?>(null) }
@@ -697,7 +724,11 @@ private fun PBottomBar(
                     if (peek == R.string.nav_compose) NavLabel(R.string.nav_compose, above = 58.dp)
                 }
             }
-            NavItem(Icons.Filled.Person, R.string.nav_profile, route == PROFILE, peek == R.string.nav_profile, { showLabel(R.string.nav_profile) }) { tap(PROFILE) }
+            // Langt trykk på Profil åpner «Bytt bruker» i stedet for å vise navnet
+            NavItem(Icons.Filled.Person, R.string.nav_profile, route == PROFILE, false, {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onSwitchAccount()
+            }) { tap(PROFILE) }
         }
     }
 }

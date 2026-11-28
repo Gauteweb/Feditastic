@@ -241,6 +241,11 @@ class AccountViewModel(private val accountId: String) : PagedStatusViewModel() {
         if (!isMe) _relationship.value = Graph.api.relationship(accountId)
     }
 
+    /** Profilen er redigert et annet sted: vis den nye versjonen uten å hente på nytt. */
+    fun showUpdated(account: Account) {
+        if (account.id == accountId && _account.value != null) _account.value = account
+    }
+
     fun toggleFollow() = launchAction {
         val following = _relationship.value?.let { it.following || it.requested } ?: false
         _relationship.value = Graph.api.follow(accountId, !following)

@@ -33,6 +33,29 @@
     <string name="logout">Logg ut</string>
     <string name="switch_account">Bytt bruker</string>
     <string name="avatar_description">Profilbildet til %1$s</string>
+    <string name="edit_profile">Rediger profil</string>
+    <string name="edit_profile_display_name">Visningsnavn</string>
+    <string name="edit_profile_bio">Bio</string>
+    <string name="edit_profile_change_avatar">Bytt profilbilde</string>
+    <string name="edit_profile_change_header">Bytt toppbilde</string>
+    <string name="edit_profile_image_hint">Trykk på et bilde for å bytte det.</string>
+    <string name="edit_profile_save">Lagre</string>
+    <string name="edit_profile_saving">Lagrer …</string>
+    <string name="edit_profile_saved">Profilen er oppdatert</string>
+    <string name="edit_profile_discard_title">Forkaste endringer?</string>
+    <string name="edit_profile_discard_text">Endringene i profilen er ikke lagret.</string>
+    <string name="edit_profile_discard">Forkast</string>
+    <string name="edit_profile_keep">Fortsett å redigere</string>
+    <string name="edit_profile_fields">Profilfelt</string>
+    <string name="edit_profile_fields_count">%1$d av %2$d</string>
+    <string name="edit_profile_fields_hint">Vises som en tabell på profilen. Lenker kan bekreftes av tjeneren.</string>
+    <string name="edit_profile_field_number">Felt %d</string>
+    <string name="edit_profile_field_name">Navn</string>
+    <string name="edit_profile_field_value">Innhold</string>
+    <string name="edit_profile_field_add">Legg til felt</string>
+    <string name="edit_profile_field_remove">Fjern feltet</string>
+    <string name="edit_profile_field_up">Flytt opp</string>
+    <string name="edit_profile_field_down">Flytt ned</string>
     <string name="switch_account_active">Aktiv bruker</string>
     <string name="add_account">Legg til bruker</string>
     <string name="add_account_intro">Logg inn med en bruker til. Du kan bytte mellom brukerne med «Bytt bruker» på profilsiden.</string>
@@ -292,4 +315,5 @@
         <item quantity="one">%d ny følger</item>
         <item quantity="other">%d nye følgere</item>
     </plurals>
+    <string name="share_too_many_media">Bare fire bilder eller videoer kan legges ved; resten ble hoppet over</string>
 </resources>

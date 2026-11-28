@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Shapes
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.pleromastisk.R
 
@@ -268,6 +270,8 @@ fun PButton(
     icon: ImageVector? = null,
     /** Beskrivelse for skjermlesere når knappen bare har ikon. */
     description: String? = null,
+    /** Mindre skrift og luft, så flere knapper får plass på én linje. */
+    compact: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -280,11 +284,18 @@ fun PButton(
     Row(
         modifier
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 40.dp)
+            .heightIn(min = if (compact) 34.dp else 40.dp)
             .background(bg)
             .border(BorderStroke(1.dp, if (pressed) PT.PressedBorder else PT.Border.copy(alpha = 0.8f)))
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = if (text.isBlank()) 10.dp else 14.dp, vertical = 8.dp),
+            .padding(
+                horizontal = when {
+                    text.isBlank() -> 10.dp
+                    compact -> 8.dp
+                    else -> 14.dp
+                },
+                vertical = if (compact) 6.dp else 8.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -293,7 +304,11 @@ fun PButton(
             if (text.isNotBlank()) Spacer(Modifier.width(6.dp))
         }
         if (text.isNotBlank()) {
-            Text(text, color = content, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(
+                text, color = content, fontWeight = FontWeight.Medium, maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = if (compact) MaterialTheme.typography.labelMedium else LocalTextStyle.current,
+            )
         }
     }
 }

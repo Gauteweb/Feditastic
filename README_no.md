@@ -19,6 +19,7 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
 - Tidslinjer: Hjem, lokal feed, fødererte innlegg og egne lister (velg i «Hjem ▾»).
 - Tråder, profiler med profilfelt og bekreftede lenker, og følg/slutt å følge.
 - Profilen viser brukerens rolle på instansen (f.eks. admin eller moderator) og merker automatiserte kontoer (boter).
+- Rediger egen profil: visningsnavn, bio, profilbilde og toppbilde («Rediger profil» på profilsiden).
   Velg mellom **Alle innlegg** og **Kun media** (brukerens egne innlegg med bilder eller video).
 - Lenkeforhåndsvisning, antall svar/delinger/favoritter og «via <app>».
 - Egendefinerte emojier fra instansen, avstemninger og varsler med filter for **Alle** eller **Svar**.
@@ -31,6 +32,7 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
 - Synlighet, innholdsvarsel, opptil 4 bilder med alt-tekst, Markdown, emoji-velger og språkvalg (nn, nb, en).
 - Tegngrensen hentes fra instansen (5000 hvis den ikke oppgir noe).
 - Legg brukere til i lister fra profilen deres.
+- Del tekst, lenker, bilder og video fra andre apper: Feditastic dukker opp når du trykker Del, og åpner et nytt innlegg.
 
 **Bilder og video**
 - Bilder vises uten beskjæring. Trykk for fullskjerm med alt-tekst, zoom og sveip mellom bilder.
@@ -39,7 +41,7 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
   bildet først og teksten under, som i Pixelfed og Instagram. Flere bilder blas sidelengs.
 
 **Navigasjon**
-- Bunnmeny: Hjem · Bilder · Varsler · Søk · Skriv · Profil. Hold inne et ikon for å se hva det heter.
+- Bunnmeny: Hjem · Bilder · Varsler · Søk · Skriv · Profil. Hold inne et ikon for å se hva det heter; hold inne Profil for å bytte bruker.
 - Sveip mellom fanene. Dobbelttrykk på en fane for å oppdatere, eller på toppfeltet for å rulle til toppen.
 
 **Chat og annet**
@@ -52,7 +54,7 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
 
 ### Ikke med (ennå)
 
-Søk i innleggstekst, Pleroma-chat, å sende emoji-reaksjoner, push-varsler, sanntidsstrøm og redigering av profil.
+Søk i innleggstekst, Pleroma-chat, å sende emoji-reaksjoner, push-varsler og sanntidsstrøm.
 
 ## Installere
 

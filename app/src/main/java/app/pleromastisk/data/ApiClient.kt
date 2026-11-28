@@ -1,6 +1,8 @@
 package app.pleromastisk.data
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +22,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -353,7 +356,71 @@ class ApiClient(private val store: SessionStore) {
         }
     }
 
+    /**
+     * Oppdaterer egen profil (PATCH update_credentials). [avatar] og [header] er null når bildet
+     * ikke er byttet. [fields] erstatter alle profilfeltene; det sendes minst [fieldRows] rader
+     * (tomme rader fyller ut), ellers kan tjeneren beholde felt som er fjernet.
+     */
+    suspend fun updateCredentials(
+        resolver: ContentResolver,
+        displayName: String,
+        note: String,
+        avatar: Uri?,
+        header: Uri?,
+        fields: List<Pair<String, String>>,
+        fieldRows: Int,
+    ): Account {
+        val b = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("display_name", displayName)
+            .addFormDataPart("note", note)
+        for (i in 0 until maxOf(fields.size, fieldRows)) {
+            val (name, value) = fields.getOrNull(i) ?: ("" to "")
+            b.addFormDataPart("fields_attributes[$i][name]", name)
+            b.addFormDataPart("fields_attributes[$i][value]", value)
+        }
+        avatar?.let {
+            val (bytes, mime) = profileImage(resolver, it, maxSide = 800)
+            b.addFormDataPart("avatar", "avatar.${extFor(mime)}", bytes.toRequestBody(mime.toMediaType()))
+        }
+        header?.let {
+            val (bytes, mime) = profileImage(resolver, it, maxSide = 1500)
+            b.addFormDataPart("header", "header.${extFor(mime)}", bytes.toRequestBody(mime.toMediaType()))
+        }
+        return exec(builder("/api/v1/accounts/update_credentials").patch(b.build()).build()) {
+            json.decodeFromString<Account>(it)
+        }
+    }
+
+    private fun extFor(mime: String) = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "jpg"
+
+    /**
+     * Leser et profilbilde. Små filer sendes som de er (da beholdes f.eks. animerte GIF-er);
+     * store filer skaleres ned til [maxSide] piksler og lagres som JPEG, siden mange
+     * instanser avviser profilbilder over 2 MB.
+     */
+    private suspend fun profileImage(resolver: ContentResolver, uri: Uri, maxSide: Int): Pair<ByteArray, String> =
+        withContext(Dispatchers.IO) {
+            val mime = resolver.getType(uri) ?: "image/jpeg"
+            val data = resolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IOException("Kunne ikke lese filen")
+            if (data.size <= PROFILE_IMAGE_MAX_BYTES) return@withContext data to mime
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+            val decoded = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?: return@withContext data to mime
+            val scale = maxSide.toFloat() / maxOf(decoded.width, decoded.height)
+            val bitmap = if (scale < 1f) {
+                Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
+            } else decoded
+            val out = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+            out.toByteArray() to "image/jpeg"
+        }
+
     companion object {
+        private const val PROFILE_IMAGE_MAX_BYTES = 2_000_000
         const val REDIRECT_URI = "feditastic://oauth"
         const val WEBSITE = "https://github.com/Gauteweb/Feditastic"
         const val SCOPES = "read write follow push"
