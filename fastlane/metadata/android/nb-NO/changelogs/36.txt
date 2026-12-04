@@ -1,0 +1,1 @@
+- Skjul bakgrunnsbildet i tema-velgeren. Valget lagres per bruker

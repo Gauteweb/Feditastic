@@ -1,0 +1,1 @@
+- Hide the background image in the theme picker. The choice is saved per account
