@@ -161,6 +161,9 @@ object PT {
     /** Valgt skriftstørrelse, ganges med telefonens egen skriftskalering. */
     var fontSize by mutableStateOf(FontSize.MEDIUM)
 
+    /** Om bakgrunnsbildet vises. Uten bildet er bakgrunnen temaets bakgrunnsfarge. */
+    var showBackground by mutableStateOf(true)
+
     private val c: PtColors get() = theme.colors
 
     val Bg: Color get() = c.bg

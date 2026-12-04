@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,23 +63,16 @@ fun ThemePickerDialog(onDismiss: () -> Unit) {
                     ) { ThemeSwatch(theme.colors) }
                 }
                 Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.background_title), color = PT.TopBarText, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OptionBox(stringResource(R.string.background_show), PT.showBackground) { chooseBackground(true) }
+                    OptionBox(stringResource(R.string.background_hide), !PT.showBackground) { chooseBackground(false) }
+                }
+                Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.font_title), color = PT.TopBarText, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FontSize.entries.forEach { size ->
-                        val active = size == PT.fontSize
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .border(1.dp, if (active) PT.Border else PT.Border.copy(alpha = 0.35f))
-                                .clickable { chooseFont(size) }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                stringResource(size.label), color = PT.Text,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                            )
-                        }
+                        OptionBox(stringResource(size.label), size == PT.fontSize) { chooseFont(size) }
                     }
                 }
             }
@@ -89,6 +83,26 @@ fun ThemePickerDialog(onDismiss: () -> Unit) {
             }
         },
     )
+}
+
+/** Ett av flere likestilte valg på rad, med tydeligere kant og fet tekst når det er valgt. */
+@Composable
+private fun RowScope.OptionBox(label: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .weight(1f)
+            .border(1.dp, if (active) PT.Border else PT.Border.copy(alpha = 0.35f))
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = PT.Text, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+    }
+}
+
+private fun chooseBackground(show: Boolean) {
+    PT.showBackground = show
+    Graph.store.saveShowBackground(show)
 }
 
 private fun chooseFont(size: FontSize) {

@@ -74,6 +74,9 @@
     <string name="theme_button">Velg tema</string>
     <string name="theme_title">Tema</string>
     <string name="theme_auto">Automatisk</string>
+    <string name="background_title">Bakgrunnsbilde</string>
+    <string name="background_show">Vis</string>
+    <string name="background_hide">Skjul</string>
     <string name="font_title">Tekststørrelse</string>
     <string name="font_small">Liten</string>
     <string name="font_medium">Medium</string>

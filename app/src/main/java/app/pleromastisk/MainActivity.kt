@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         PT.choice = Graph.store.activeTheme ?: AppTheme.AUTO
         PT.systemDark = isNightMode()
         PT.fontSize = FontSize.fromId(Graph.store.fontSize)
+        PT.showBackground = Graph.store.activeShowBackground
 
         setContent {
             // Følger telefonens lyse/mørke modus når temaet er «Automatisk»
@@ -61,16 +62,18 @@ class MainActivity : ComponentActivity() {
             }
             PleromastiskTheme {
                 Box(Modifier.fillMaxSize().background(PT.Bg)) {
-                    // Bakgrunnsbildet. Forskjøvet mot høyre slik at fjelltoppen vises i stående format.
-                    Image(
-                        painter = painterResource(R.drawable.bakgrunn),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        alignment = BiasAlignment(horizontalBias = 0.5f, verticalBias = 0f),
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                    // Slør i temaets farge, så teksten alltid er lesbar
-                    Box(Modifier.fillMaxSize().background(PT.Overlay))
+                    if (PT.showBackground) {
+                        // Bakgrunnsbildet. Forskjøvet mot høyre slik at fjelltoppen vises i stående format.
+                        Image(
+                            painter = painterResource(R.drawable.bakgrunn),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alignment = BiasAlignment(horizontalBias = 0.5f, verticalBias = 0f),
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        // Slør i temaets farge, så teksten alltid er lesbar
+                        Box(Modifier.fillMaxSize().background(PT.Overlay))
+                    }
                     PleromastiskRoot(auth)
                 }
             }

@@ -220,8 +220,11 @@ fun PleromastiskRoot(auth: AuthViewModel) {
     var viewer by remember { mutableStateOf<Pair<List<MediaAttachment>, Int>?>(null) }
     // Chatten er ikke knyttet til Pleroma-brukeren, og holdes i live også når man bytter bruker
     val chat = rememberChatSession()
-    // Hver bruker har sitt eget tema: bytt når en annen bruker blir aktiv (eller alle er logget ut)
-    LaunchedEffect(state.activeKey) { PT.choice = Graph.store.activeTheme ?: AppTheme.AUTO }
+    // Hver bruker har sitt eget tema og bakgrunnsvalg: bytt når en annen bruker blir aktiv (eller alle er logget ut)
+    LaunchedEffect(state.activeKey) {
+        PT.choice = Graph.store.activeTheme ?: AppTheme.AUTO
+        PT.showBackground = Graph.store.activeShowBackground
+    }
     CompositionLocalProvider(LocalImageViewer provides { images, index -> viewer = images to index }) {
         Box(Modifier.fillMaxSize()) {
             if (!state.loggedIn) {

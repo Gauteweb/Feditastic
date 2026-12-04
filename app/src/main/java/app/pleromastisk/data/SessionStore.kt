@@ -30,6 +30,8 @@ data class SavedAccount(
     val isPleroma: Boolean? = null,
     /** Fargetemaet brukeren har valgt (id fra AppTheme); null = sist valgte tema i appen. */
     val theme: String? = null,
+    /** Om bakgrunnsbildet vises for denne brukeren. */
+    val showBackground: Boolean = true,
 ) {
     /** «navn@instans», også for lokale brukere der instansen ikke står i acct. */
     val handle: String
@@ -96,7 +98,7 @@ class SessionStore(context: Context) {
     @Synchronized
     fun addAccount(instance: String, clientId: String, clientSecret: String, token: String): SavedAccount {
         // En ny bruker starter med temaet som er i bruk nå
-        val account = SavedAccount(UUID.randomUUID().toString(), instance, clientId, clientSecret, token, theme = theme)
+        val account = SavedAccount(UUID.randomUUID().toString(), instance, clientId, clientSecret, token, theme = theme, showBackground = showBackground)
         saveAccounts(accounts + account)
         activeKey = account.key
         return account
@@ -203,6 +205,23 @@ class SessionStore(context: Context) {
     var fontSize: String?
         get() = sp.getString("font_size", null)
         set(v) = sp.edit().putString("font_size", v).apply()
+
+    /**
+     * Sist valgte innstilling for bakgrunnsbildet. Brukes på innloggingsskjermen og som
+     * utgangspunkt for nye brukere.
+     */
+    var showBackground: Boolean
+        get() = sp.getBoolean("show_background", true)
+        set(v) = sp.edit().putBoolean("show_background", v).apply()
+
+    /** Om bakgrunnsbildet vises for den aktive brukeren (sist valgte hvis ingen er logget inn). */
+    val activeShowBackground: Boolean get() = active?.showBackground ?: showBackground
+
+    /** Lagrer valget for bakgrunnsbildet på den aktive brukeren, og som sist valgte. */
+    fun saveShowBackground(show: Boolean) {
+        showBackground = show
+        updateActive { it.copy(showBackground = show) }
+    }
 
     /** Temaet for den aktive brukeren, eller det sist valgte hvis brukeren ikke har valgt noe. */
     val activeTheme: String? get() = active?.theme ?: theme
