@@ -17,6 +17,20 @@ class SearchTest {
         assertEquals(listOf("a"), withTypedTag("a-b!", listOf("a")))
     }
 
+    @Test fun historikkNyesteFørstUtenDuplikater() {
+        assertEquals(listOf("Linux", "#foo"), addToHistory(listOf("#foo", "linux"), " Linux "))
+    }
+
+    @Test fun historikkHoldesPåTi() {
+        val full = (1..10).map { "s$it" }
+        assertEquals(listOf("ny") + full.take(9), addToHistory(full, "ny"))
+    }
+
+    @Test fun tomtSøkLagresIkke() {
+        assertEquals(listOf("a"), addToHistory(listOf("a"), "  "))
+        assertEquals(listOf("a"), addToHistory(listOf("a"), "#"))
+    }
+
     @Test fun støtterNorskeBokstaverOgTall() {
         assertEquals(listOf("høst2026"), withTypedTag("høst2026", emptyList()))
     }

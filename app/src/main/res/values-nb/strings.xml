@@ -140,6 +140,9 @@
     <string name="search_users">Brukere</string>
     <string name="search_tags">Emneknagger</string>
     <string name="search_empty">Ingen treff.</string>
+    <string name="search_history">Siste søk</string>
+    <string name="search_history_clear">Tøm</string>
+    <string name="search_history_remove">Fjern fra historikken</string>
     <string name="search_clear">Tøm søket</string>
 
     <!-- Lokal feed og profilfelt -->
@@ -192,6 +195,7 @@
     <string name="who_boosted">Delt av</string>
     <string name="who_favourited">Favorittmarkert av</string>
     <string name="who_loading">Henter …</string>
+    <string name="list_members_title">Brukere i listen</string>
     <string name="who_none">Ingen ennå</string>
     <string name="action_favourite">Favoritt</string>
     <string name="action_bookmark">Bokmerke</string>

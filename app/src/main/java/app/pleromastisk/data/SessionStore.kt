@@ -170,6 +170,17 @@ class SessionStore(context: Context) {
         sp.edit().remove("pending_instance").remove("pending_client_id").remove("pending_client_secret").apply()
     }
 
+    /** De siste søkene til den aktive brukeren, nyeste først. */
+    var searchHistory: List<String>
+        get() = activeKey?.let { k ->
+            runCatching { json.decodeFromString<List<String>>(sp.getString("search_history_$k", null) ?: "[]") }
+                .getOrDefault(emptyList())
+        }.orEmpty()
+        set(v) {
+            val k = activeKey ?: return
+            sp.edit().putString("search_history_$k", json.encodeToString(v)).apply()
+        }
+
     // ---------- Felles for alle brukere ----------
 
     private val postedHere: LinkedHashSet<String> by lazy {

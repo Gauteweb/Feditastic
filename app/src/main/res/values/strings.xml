@@ -140,6 +140,9 @@
     <string name="search_users">Users</string>
     <string name="search_tags">Hashtags</string>
     <string name="search_empty">No results.</string>
+    <string name="search_history">Recent searches</string>
+    <string name="search_history_clear">Clear</string>
+    <string name="search_history_remove">Remove from history</string>
     <string name="search_clear">Clear search</string>
 
     <!-- Local feed and profile fields -->
@@ -192,6 +195,7 @@
     <string name="who_boosted">Boosted by</string>
     <string name="who_favourited">Favourited by</string>
     <string name="who_loading">Loading…</string>
+    <string name="list_members_title">List members</string>
     <string name="who_none">Nobody yet</string>
     <string name="action_favourite">Favourite</string>
     <string name="action_bookmark">Bookmark</string>

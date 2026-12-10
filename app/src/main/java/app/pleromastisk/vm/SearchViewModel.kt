@@ -23,7 +23,18 @@ data class SearchState(
     val hashtags: List<String> = emptyList(),
     val error: String? = null,
     val searched: Boolean = false,
+    /** De siste søkene, nyeste først. Vises når søkefeltet er tomt. */
+    val history: List<String> = emptyList(),
 )
+
+const val SearchHistorySize = 10
+
+/** Legger [query] øverst i historikken: uten duplikater (store/små bokstaver likt), maks [max] søk. */
+fun addToHistory(history: List<String>, query: String, max: Int = SearchHistorySize): List<String> {
+    val q = query.trim()
+    if (q.isBlank() || q == "@" || q == "#") return history
+    return (listOf(q) + history.filterNot { it.equals(q, ignoreCase = true) }).take(max)
+}
 
 private val ValidTag = Regex("^[\\p{L}\\p{N}_]+$")
 
@@ -46,15 +57,42 @@ fun withTypedTag(typed: String, found: List<String>): List<String> {
  *  - vanlig tekst søker etter begge deler
  */
 class SearchViewModel : ViewModel() {
-    private val _state = MutableStateFlow(SearchState())
+    private val _state = MutableStateFlow(SearchState(history = Graph.store.searchHistory))
     val state: StateFlow<SearchState> = _state.asStateFlow()
     private var job: Job? = null
+
+    /** Henter historikken på nytt (brukeren kan ha byttet konto). */
+    fun reloadHistory() = _state.update { it.copy(history = Graph.store.searchHistory) }
+
+    /** Lagrer søket som står i feltet nå (når man trykker «søk» eller åpner et treff). */
+    fun rememberQuery() {
+        val updated = addToHistory(Graph.store.searchHistory, _state.value.query)
+        Graph.store.searchHistory = updated
+        _state.update { it.copy(history = updated) }
+    }
+
+    fun removeFromHistory(q: String) {
+        val updated = Graph.store.searchHistory.filterNot { it == q }
+        Graph.store.searchHistory = updated
+        _state.update { it.copy(history = updated) }
+    }
+
+    fun clearHistory() {
+        Graph.store.searchHistory = emptyList()
+        _state.update { it.copy(history = emptyList()) }
+    }
+
+    /** Kjører et søk fra historikken på nytt. */
+    fun searchAgain(q: String) {
+        _state.update { it.copy(query = q) }
+        submit()
+    }
 
     fun onQueryChange(q: String) {
         _state.update { it.copy(query = q) }
         job?.cancel()
         if (q.isBlank()) {
-            _state.value = SearchState()
+            _state.value = SearchState(history = _state.value.history)
             return
         }
         job = viewModelScope.launch {
@@ -66,13 +104,14 @@ class SearchViewModel : ViewModel() {
     fun submit() {
         val q = _state.value.query
         if (q.isBlank()) return
+        rememberQuery()
         job?.cancel()
         job = viewModelScope.launch { run(q) }
     }
 
     fun clear() {
         job?.cancel()
-        _state.value = SearchState()
+        _state.value = SearchState(history = _state.value.history)
     }
 
     private suspend fun run(raw: String) {

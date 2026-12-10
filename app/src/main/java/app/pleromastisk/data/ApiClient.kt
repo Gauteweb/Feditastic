@@ -212,6 +212,9 @@ class ApiClient(private val store: SessionStore) {
 
     suspend fun lists(): List<MastoList> = get("/api/v1/lists")
 
+    /** Alle kontoene i en liste (limit=0 gir alle på Mastodon; Pleroma gir alltid alle). */
+    suspend fun listAccounts(listId: String): List<Account> = get("/api/v1/lists/$listId/accounts?limit=0")
+
     /** Listene (av mine) som en konto ligger i. */
     suspend fun accountLists(accountId: String): List<MastoList> = get("/api/v1/accounts/$accountId/lists")
 

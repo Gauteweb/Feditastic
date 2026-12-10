@@ -263,6 +263,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
     var showMediaInfo by rememberSaveable { mutableStateOf(false) }
     var showChatInfo by rememberSaveable { mutableStateOf(false) }
     var showHealth by rememberSaveable { mutableStateOf(false) }
+    var showListMembers by rememberSaveable { mutableStateOf<String?>(null) }
     // Ikke alle Pleroma-tjenere har helsesjekken slått på: knappen vises bare når den svarer med en status
     val healthAvailable by produceState(false, state.activeKey, state.isPleroma) {
         value = false
@@ -296,6 +297,16 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
     if (showThemes) ThemePickerDialog(onDismiss = { showThemes = false })
     if (showMediaInfo) InfoDialog(R.string.title_media, R.string.media_info_text, onDismiss = { showMediaInfo = false })
     if (showHealth) HealthDialog(onDismiss = { showHealth = false })
+    showListMembers?.let { listId ->
+        // «Om» en liste: alle brukerne som er med i den, som «Favorittmarkert av»
+        AccountsDialog(
+            title = lists.firstOrNull { it.id == listId }?.title ?: stringResource(R.string.list_members_title),
+            key = listId,
+            load = { Graph.api.listAccounts(listId) },
+            onOpenProfile = { nav.navigate("account/${it.id}") },
+            onDismiss = { showListMembers = null },
+        )
+    }
     if (showChatInfo) InfoDialog(R.string.title_chat, R.string.chat_info_text, onDismiss = { showChatInfo = false })
     if (showSwitcher) {
         AccountSwitchDialog(
@@ -406,6 +417,12 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                         if (route == MEDIA) {
                             IconButton(onClick = { showMediaInfo = true }) {
                                 Icon(Icons.Filled.Info, stringResource(R.string.media_info_button), tint = PT.TopBarText)
+                            }
+                        }
+                        // En egen liste (ikke hjem, lokal eller føderert), i «Hjem» og «Bilder»: «Om» viser brukerne i listen
+                        if ((route == HOME || route == MEDIA) && feedId != null && feedId != LOCAL_FEED && feedId != FEDERATED_FEED) {
+                            TextButton(onClick = { showListMembers = feedId }) {
+                                Text(stringResource(R.string.instance_about_button), color = PT.TopBarText)
                             }
                         }
                         if (route == CHAT) {

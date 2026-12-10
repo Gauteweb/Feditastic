@@ -502,21 +502,32 @@ private enum class WhoKind { BOOST, FAVOURITE }
 /** Liste over hvem som har delt eller favorittmarkert innlegget. Trykk på en person åpner profilen. */
 @Composable
 private fun WhoDialog(s: Status, kind: WhoKind, actions: StatusActions, onDismiss: () -> Unit) {
-    val accounts by produceState<List<Account>?>(null, s.id, kind) {
-        value = runCatching {
-            if (kind == WhoKind.BOOST) Graph.api.rebloggedBy(s.id) else Graph.api.favouritedBy(s.id)
-        }.getOrDefault(emptyList())
+    AccountsDialog(
+        title = stringResource(if (kind == WhoKind.BOOST) R.string.who_boosted else R.string.who_favourited),
+        key = s.id to kind,
+        load = { if (kind == WhoKind.BOOST) Graph.api.rebloggedBy(s.id) else Graph.api.favouritedBy(s.id) },
+        onOpenProfile = actions.onOpenProfile,
+        onDismiss = onDismiss,
+    )
+}
+
+/** Dialog med en liste over kontoer fra [load]. Trykk på en person lukker dialogen og åpner profilen. */
+@Composable
+fun AccountsDialog(
+    title: String,
+    key: Any,
+    load: suspend () -> List<Account>,
+    onOpenProfile: (Account) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val accounts by produceState<List<Account>?>(null, key) {
+        value = runCatching { load() }.getOrDefault(emptyList())
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.border(1.dp, PT.Border),
         containerColor = PT.Fg,
-        title = {
-            Text(
-                stringResource(if (kind == WhoKind.BOOST) R.string.who_boosted else R.string.who_favourited),
-                color = PT.TopBarText, fontWeight = FontWeight.Bold,
-            )
-        },
+        title = { Text(title, color = PT.TopBarText, fontWeight = FontWeight.Bold) },
         text = {
             val list = accounts
             when {
@@ -527,7 +538,7 @@ private fun WhoDialog(s: Status, kind: WhoKind, actions: StatusActions, onDismis
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { onDismiss(); actions.onOpenProfile(a) }
+                                .clickable { onDismiss(); onOpenProfile(a) }
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

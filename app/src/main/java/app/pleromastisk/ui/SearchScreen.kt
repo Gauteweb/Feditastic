@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,7 +62,10 @@ fun SearchScreen(
     val listState = rememberLazyListState()
     ScrollToTopOnRequest(listState)
 
-    LaunchedEffect(Unit) { if (state.query.isBlank()) focus.requestFocus() }
+    LaunchedEffect(Unit) {
+        vm.reloadHistory()
+        if (state.query.isBlank()) focus.requestFocus()
+    }
 
     Column(modifier.fillMaxSize().imePadding()) {
         Column(Modifier.fillMaxWidth().background(PT.Fg.copy(alpha = 0.92f))) {
@@ -93,7 +99,7 @@ fun SearchScreen(
         ) {
             val nothing = state.accounts.isEmpty() && state.hashtags.isEmpty()
             when {
-                state.query.isBlank() -> item {
+                state.query.isBlank() && state.history.isEmpty() -> item {
                     Panel { Text(stringResource(R.string.search_start), Modifier.padding(14.dp), color = PT.Text) }
                 }
                 state.error != null -> item { ErrorPanel(state.error ?: "", onRetry = { vm.submit() }) }
@@ -103,10 +109,37 @@ fun SearchScreen(
                 }
             }
 
+            // Siste søk vises under søkefeltet når det er tomt. Trykk søker på nytt.
+            if (state.query.isBlank() && state.history.isNotEmpty()) {
+                item(key = "h_history") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { SectionHeader(stringResource(R.string.search_history)) }
+                        TextButton(onClick = { vm.clearHistory() }) {
+                            Text(stringResource(R.string.search_history_clear), color = PT.Link)
+                        }
+                    }
+                }
+                items(state.history, key = { "q_$it" }) { q ->
+                    Panel(Modifier.clickable { vm.searchAgain(q); keyboard?.hide() }) {
+                        Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.History, null, tint = PT.Muted)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                q, Modifier.weight(1f), color = PT.Text,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                            IconButton(onClick = { vm.removeFromHistory(q) }) {
+                                Icon(Icons.Filled.Close, stringResource(R.string.search_history_remove), tint = PT.Muted)
+                            }
+                        }
+                    }
+                }
+            }
+
             if (state.accounts.isNotEmpty()) {
                 item(key = "h_users") { SectionHeader(stringResource(R.string.search_users)) }
                 items(state.accounts, key = { "a_" + it.id }) { acc ->
-                    Panel(Modifier.clickable { onOpenAccount(acc) }) {
+                    Panel(Modifier.clickable { vm.rememberQuery(); onOpenAccount(acc) }) {
                         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Avatar(acc.avatar, 44)
                             Spacer(Modifier.width(10.dp))
@@ -129,7 +162,7 @@ fun SearchScreen(
             if (state.hashtags.isNotEmpty()) {
                 item(key = "h_tags") { SectionHeader(stringResource(R.string.search_tags)) }
                 items(state.hashtags, key = { "t_$it" }) { tag ->
-                    Panel(Modifier.clickable { onOpenTag(tag) }) {
+                    Panel(Modifier.clickable { vm.rememberQuery(); onOpenTag(tag) }) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("#", color = PT.Link, fontWeight = FontWeight.Bold)
                             Text(tag, color = PT.Text, fontWeight = FontWeight.Bold)
