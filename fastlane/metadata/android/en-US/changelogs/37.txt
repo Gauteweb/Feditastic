@@ -1,0 +1,2 @@
+- "About" on a list (in Home and Media) shows everyone in the list
+- Search remembers your last 10 searches, shown below the search field

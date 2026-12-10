@@ -1,0 +1,2 @@
+- «Om» på en liste (i Hjem og Bilder) viser alle brukerne i listen
+- Søket husker de 10 siste søkene, vist under søkefeltet
