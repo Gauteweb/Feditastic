@@ -202,6 +202,18 @@ class ApiClient(private val store: SessionStore) {
     suspend fun tagTimeline(tag: String, maxId: String?): List<Status> =
         get(withPaging("/api/v1/timelines/tag/${Uri.encode(tag)}", maxId))
 
+    /**
+     * Innlegg med minst én av [tags] (den samlede emneknagg-feeden): `/timelines/tag/første?any[]=resten`,
+     * som både Pleroma og Mastodon støtter. [onlyMedia]: bare innlegg med vedlegg.
+     */
+    suspend fun tagsTimeline(tags: List<String>, maxId: String?, onlyMedia: Boolean = false): List<Status> {
+        if (tags.isEmpty()) return emptyList()
+        val params = tags.drop(1).map { "any[]=${Uri.encode(it)}" } + if (onlyMedia) listOf("only_media=true") else emptyList()
+        val path = "/api/v1/timelines/tag/${Uri.encode(tags.first())}" +
+            if (params.isEmpty()) "" else "?" + params.joinToString("&")
+        return get(withPaging(path, maxId))
+    }
+
     /** [type] er «accounts» eller «hashtags». [resolve] ber tjeneren slå opp eksterne brukere (@navn@domene). */
     suspend fun search(q: String, type: String, resolve: Boolean): SearchResponse =
         get("/api/v2/search?q=${Uri.encode(q)}&type=$type&limit=20" + if (resolve) "&resolve=true" else "")

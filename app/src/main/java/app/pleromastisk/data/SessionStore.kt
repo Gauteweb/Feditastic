@@ -32,6 +32,8 @@ data class SavedAccount(
     val theme: String? = null,
     /** Om bakgrunnsbildet vises for denne brukeren. */
     val showBackground: Boolean = true,
+    /** Emneknaggene i den samlede emneknagg-feeden (uten «#»), i rekkefølgen de ble lagt til. */
+    val feedTags: List<String> = emptyList(),
 ) {
     /** «navn@instans», også for lokale brukere der instansen ikke står i acct. */
     val handle: String
@@ -169,6 +171,11 @@ class SessionStore(context: Context) {
     fun clearPendingLogin() {
         sp.edit().remove("pending_instance").remove("pending_client_id").remove("pending_client_secret").apply()
     }
+
+    /** Emneknaggene i den samlede emneknagg-feeden til den aktive brukeren. */
+    var feedTags: List<String>
+        get() = active?.feedTags ?: emptyList()
+        set(v) = updateActive { it.copy(feedTags = v) }
 
     /** De siste søkene til den aktive brukeren, nyeste først. */
     var searchHistory: List<String>

@@ -323,4 +323,13 @@
         <item quantity="other">%d new followers</item>
     </plurals>
     <string name="share_too_many_media">Only four images or videos can be attached; the rest were skipped</string>
+
+    <!-- Emneknagg-feed -->
+    <string name="menu_tags_feed">Hashtags</string>
+    <string name="tags_feed_add">Add to hashtag feed</string>
+    <string name="tags_feed_remove">Remove from hashtag feed</string>
+    <string name="tags_feed_added">#%1$s added to the hashtag feed</string>
+    <string name="tags_feed_removed">#%1$s removed from the hashtag feed</string>
+    <string name="tags_feed_empty">No hashtags in this feed yet. Tap a hashtag in a post, then tap + at the top to add it.</string>
+    <string name="tags_feed_about_title">Hashtags in the feed</string>
 </resources>

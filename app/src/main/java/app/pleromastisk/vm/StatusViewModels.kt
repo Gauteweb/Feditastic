@@ -188,6 +188,11 @@ class TagViewModel(private val tag: String) : PagedStatusViewModel() {
     override suspend fun fetch(maxId: String?) = Graph.api.tagTimeline(tag, maxId)
 }
 
+/** Den samlede emneknagg-feeden: innlegg med minst én av [tags]. */
+class TagsFeedViewModel(private val tags: List<String>) : PagedStatusViewModel() {
+    override suspend fun fetch(maxId: String?) = Graph.api.tagsTimeline(tags, maxId)
+}
+
 class ListTimelineViewModel(private val listId: String) : PagedStatusViewModel() {
     override suspend fun fetch(maxId: String?) = Graph.api.listTimeline(listId, maxId)
 }

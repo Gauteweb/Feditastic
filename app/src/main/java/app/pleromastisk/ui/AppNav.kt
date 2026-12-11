@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import app.pleromastisk.NotificationDigest
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -46,6 +47,9 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -124,6 +128,7 @@ import app.pleromastisk.vm.MediaFeedViewModel
 import app.pleromastisk.vm.NotificationsViewModel
 import app.pleromastisk.vm.SearchViewModel
 import app.pleromastisk.vm.TagViewModel
+import app.pleromastisk.vm.TagsFeedViewModel
 import app.pleromastisk.vm.PagedStatusViewModel
 import app.pleromastisk.vm.StatusListViewModel
 import app.pleromastisk.vm.ThreadViewModel
@@ -137,6 +142,8 @@ private const val HOME = "home"
 /** Spesialverdier for «valgt feed» i Hjem og Bilder (kolliderer ikke med liste-ID-er). */
 private const val LOCAL_FEED = "__local__"
 private const val FEDERATED_FEED = "__federated__"
+/** Den samlede emneknagg-feeden (emneknaggene brukeren har lagt til med +). */
+private const val TAGS_FEED = "__tags__"
 private const val MEDIA = "media"
 private const val NOTIFICATIONS = "notifications"
 private const val SEARCH = "search"
@@ -264,12 +271,28 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
     var showChatInfo by rememberSaveable { mutableStateOf(false) }
     var showHealth by rememberSaveable { mutableStateOf(false) }
     var showListMembers by rememberSaveable { mutableStateOf<String?>(null) }
+    var showFeedTags by rememberSaveable { mutableStateOf(false) }
+    // Emneknaggene i emneknagg-feeden (lagres per bruker; skjermen lages på nytt ved brukerbytte)
+    var feedTags by remember { mutableStateOf(Graph.store.feedTags) }
     // Ikke alle Pleroma-tjenere har helsesjekken slått på: knappen vises bare når den svarer med en status
     val healthAvailable by produceState(false, state.activeKey, state.isPleroma) {
         value = false
         if (state.isPleroma) value = runCatching { Graph.api.healthcheck() != null }.getOrDefault(false)
     }
     val feedId = if (route == MEDIA) mediaListId else selectedListId
+
+    val context = LocalContext.current
+    fun inFeed(tag: String) = feedTags.any { it.equals(tag, ignoreCase = true) }
+    /** Legger [tag] til i eller fjerner den fra emneknagg-feeden. */
+    fun toggleFeedTag(tag: String, showToast: Boolean = true) {
+        val adding = !inFeed(tag)
+        feedTags = if (adding) feedTags + tag else feedTags.filterNot { it.equals(tag, ignoreCase = true) }
+        Graph.store.feedTags = feedTags
+        if (showToast) {
+            val msg = if (adding) R.string.tags_feed_added else R.string.tags_feed_removed
+            Toast.makeText(context, context.getString(msg, tag), Toast.LENGTH_SHORT).show()
+        }
+    }
 
     fun go(target: String) = nav.navigate(target) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -305,6 +328,14 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
             load = { Graph.api.listAccounts(listId) },
             onOpenProfile = { nav.navigate("account/${it.id}") },
             onDismiss = { showListMembers = null },
+        )
+    }
+    if (showFeedTags) {
+        FeedTagsDialog(
+            tags = feedTags,
+            onOpen = { showFeedTags = false; nav.navigate("tag/${Uri.encode(it)}") },
+            onRemove = { toggleFeedTag(it, showToast = false) },
+            onDismiss = { showFeedTags = false },
         )
     }
     if (showChatInfo) InfoDialog(R.string.title_chat, R.string.chat_info_text, onDismiss = { showChatInfo = false })
@@ -353,7 +384,6 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
 
     // Trykk på @omtale åpner profilen i appen. Ukjent konto slås opp via egen instans;
     // finnes den ikke der, åpnes lenken i nettleseren som før.
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val openProfileLink = remember(nav) {
         { id: String?, url: String ->
@@ -397,6 +427,20 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     } else null,
                     actions = {
                         if (route == NOTIFICATIONS) entry?.let { NewNotificationsBadge(viewModel(it)) }
+                        // På en emneknagg: + legger den til i emneknagg-feeden, − fjerner den
+                        if (route?.startsWith("tag/") == true) {
+                            val tag = entry?.arguments?.getString("tag").orEmpty()
+                            if (tag.isNotBlank()) {
+                                val added = inFeed(tag)
+                                IconButton(onClick = { toggleFeedTag(tag) }) {
+                                    Icon(
+                                        if (added) Icons.Filled.RemoveCircleOutline else Icons.Filled.AddCircleOutline,
+                                        stringResource(if (added) R.string.tags_feed_remove else R.string.tags_feed_add),
+                                        tint = PT.TopBarText,
+                                    )
+                                }
+                            }
+                        }
                         if (route == HOME && selectedListId == LOCAL_FEED) {
                             // Helsestatusen til tjeneren (/api/pleroma/healthcheck), bare på Pleroma med sjekken på
                             if (healthAvailable) {
@@ -419,8 +463,14 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                                 Icon(Icons.Filled.Info, stringResource(R.string.media_info_button), tint = PT.TopBarText)
                             }
                         }
-                        // En egen liste (ikke hjem, lokal eller føderert), i «Hjem» og «Bilder»: «Om» viser brukerne i listen
-                        if ((route == HOME || route == MEDIA) && feedId != null && feedId != LOCAL_FEED && feedId != FEDERATED_FEED) {
+                        // Emneknagg-feeden: «Om» viser emneknaggene i den
+                        if ((route == HOME || route == MEDIA) && feedId == TAGS_FEED) {
+                            TextButton(onClick = { showFeedTags = true }) {
+                                Text(stringResource(R.string.instance_about_button), color = PT.TopBarText)
+                            }
+                        }
+                        // En egen liste (ikke hjem, lokal, føderert eller emneknagger), i «Hjem» og «Bilder»: «Om» viser brukerne i listen
+                        if ((route == HOME || route == MEDIA) && feedId != null && feedId != LOCAL_FEED && feedId != FEDERATED_FEED && feedId != TAGS_FEED) {
                             TextButton(onClick = { showListMembers = feedId }) {
                                 Text(stringResource(R.string.instance_about_button), color = PT.TopBarText)
                             }
@@ -487,18 +537,30 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                         key = "tl_federated",
                         factory = viewModelFactory { initializer { TimelineViewModel(TimelineKind.FEDERATED) } },
                     )
+                    TAGS_FEED -> {
+                        // Ny ViewModel når emneknaggene endres, så feeden lastes på nytt
+                        val tags = feedTags
+                        viewModel<TagsFeedViewModel>(
+                            key = "tags_" + tags.joinToString(","),
+                            factory = viewModelFactory { initializer { TagsFeedViewModel(tags) } },
+                        )
+                    }
                     else -> viewModel<ListTimelineViewModel>(
                         key = "list_$listId",
                         factory = viewModelFactory { initializer { ListTimelineViewModel(listId) } },
                     )
                 }
-                StatusFeed(vm, actionsFor(vm), header = { updateBanner() })
+                StatusFeed(
+                    vm, actionsFor(vm), header = { updateBanner() },
+                    emptyText = if (listId == TAGS_FEED && feedTags.isEmpty()) R.string.tags_feed_empty else R.string.empty_timeline,
+                )
             }
             composable(MEDIA) {
                 // Samme feeder som i «Hjem», men bare innlegg med bilder/video, bildet først
                 val listId = mediaListId
+                val tags = feedTags
                 val vm: MediaFeedViewModel = viewModel(
-                    key = "media_${listId ?: HOME}",
+                    key = "media_${listId ?: HOME}" + if (listId == TAGS_FEED) "_" + tags.joinToString(",") else "",
                     factory = viewModelFactory {
                         initializer {
                             MediaFeedViewModel { maxId ->
@@ -506,13 +568,17 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                                     null -> Graph.api.timeline(TimelineKind.HOME, maxId)
                                     LOCAL_FEED -> Graph.api.timeline(TimelineKind.LOCAL, maxId, onlyMedia = true)
                                     FEDERATED_FEED -> Graph.api.timeline(TimelineKind.FEDERATED, maxId, onlyMedia = true)
+                                    TAGS_FEED -> Graph.api.tagsTimeline(tags, maxId, onlyMedia = true)
                                     else -> Graph.api.listTimeline(listId, maxId)
                                 }
                             }
                         }
                     },
                 )
-                StatusFeed(vm, actionsFor(vm), emptyText = R.string.empty_media) { s, a -> MediaPostCard(s, a) }
+                StatusFeed(
+                    vm, actionsFor(vm),
+                    emptyText = if (listId == TAGS_FEED && tags.isEmpty()) R.string.tags_feed_empty else R.string.empty_media,
+                ) { s, a -> MediaPostCard(s, a) }
             }
             composable(NOTIFICATIONS) {
                 val vm: NotificationsViewModel = viewModel()
@@ -633,6 +699,7 @@ private fun replyRoute(s: Status, myAcct: String?): String {
 private fun feedTitle(feedId: String, lists: List<MastoList>): String? = when (feedId) {
     LOCAL_FEED -> stringResource(R.string.menu_local_feed)
     FEDERATED_FEED -> stringResource(R.string.title_federated)
+    TAGS_FEED -> stringResource(R.string.menu_tags_feed)
     else -> lists.firstOrNull { it.id == feedId }?.title
 }
 
@@ -873,6 +940,17 @@ private fun ListMenuTitle(
                 leadingIcon = { Icon(Icons.Filled.Public, null, tint = PT.Link) },
                 onClick = { open = false; onSelect(FEDERATED_FEED) },
             )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(R.string.menu_tags_feed),
+                        color = if (selectedId == TAGS_FEED) PT.TopBarText else PT.FgText,
+                        fontWeight = if (selectedId == TAGS_FEED) FontWeight.Bold else FontWeight.Normal,
+                    )
+                },
+                leadingIcon = { Icon(Icons.Filled.Tag, null, tint = PT.Link) },
+                onClick = { open = false; onSelect(TAGS_FEED) },
+            )
             HorizontalDivider(color = PT.Border.copy(alpha = 0.5f))
             DropdownMenuItem(
                 enabled = false,
@@ -902,6 +980,46 @@ private fun ListMenuTitle(
             }
         }
     }
+}
+
+/** «Om» emneknagg-feeden: emneknaggene i den. Trykk åpner emneknaggen, − fjerner den fra feeden. */
+@Composable
+private fun FeedTagsDialog(
+    tags: List<String>,
+    onOpen: (String) -> Unit,
+    onRemove: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, PT.Border),
+        containerColor = PT.Fg,
+        title = { Text(stringResource(R.string.tags_feed_about_title), color = PT.TopBarText, fontWeight = FontWeight.Bold) },
+        text = {
+            if (tags.isEmpty()) {
+                Text(stringResource(R.string.tags_feed_empty), color = PT.Muted)
+            } else {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    tags.forEach { tag ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onOpen(tag) }.padding(start = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("#$tag", color = PT.Link, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { onRemove(tag) }) {
+                                Icon(Icons.Filled.RemoveCircleOutline, stringResource(R.string.tags_feed_remove), tint = PT.Muted)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.about_close), color = PT.Link)
+            }
+        },
+    )
 }
 
 /** Kort forklaring av en side, fra info-ikonet øverst til høyre (Bilder, Matrix). */

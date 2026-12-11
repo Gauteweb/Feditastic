@@ -323,4 +323,13 @@
         <item quantity="other">%d nye følgere</item>
     </plurals>
     <string name="share_too_many_media">Bare fire bilder eller videoer kan legges ved; resten ble hoppet over</string>
+
+    <!-- Emneknagg-feed -->
+    <string name="menu_tags_feed">Emneknagger</string>
+    <string name="tags_feed_add">Legg til i emneknagg-feeden</string>
+    <string name="tags_feed_remove">Fjern fra emneknagg-feeden</string>
+    <string name="tags_feed_added">#%1$s er lagt til i emneknagg-feeden</string>
+    <string name="tags_feed_removed">#%1$s er fjernet fra emneknagg-feeden</string>
+    <string name="tags_feed_empty">Ingen emneknagger i denne feeden ennå. Trykk på en emneknagg i et innlegg, og trykk så på + øverst for å legge den til.</string>
+    <string name="tags_feed_about_title">Emneknagger i feeden</string>
 </resources>
