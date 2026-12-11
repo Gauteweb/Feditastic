@@ -1,0 +1,2 @@
+- New hashtag feed in Home and Media, below "Federated posts": tap a hashtag, then + to add it (or − to remove it)
+- "About" on the hashtag feed shows the hashtags in it, and lets you remove them

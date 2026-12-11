@@ -1,0 +1,2 @@
+- Ny emneknagg-feed i Hjem og Bilder, under «Fødererte innlegg»: trykk på en emneknagg og så på + for å legge den til (eller − for å fjerne den)
+- «Om» på emneknagg-feeden viser emneknaggene i den, og lar deg fjerne dem
