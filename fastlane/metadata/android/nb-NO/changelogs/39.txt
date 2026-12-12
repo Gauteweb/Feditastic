@@ -1,0 +1,4 @@
+- Støtte for Pixelfed: Bilder er startsiden i stedet for Hjem, og innlegg må ha minst ett bilde eller en video
+- Ny Discover-fane for Pixelfed-kontoer med de mest likte innleggene i dag, denne måneden eller i år
+- Pixelfed-profiler har ikke noe tomt felt for toppbilde, og viser alltid bildene
+- Plassholdere for toppbilde (også på Mastodon) vises ikke lenger som et tomt felt øverst på profilen

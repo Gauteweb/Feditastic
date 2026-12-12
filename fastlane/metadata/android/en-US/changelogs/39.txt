@@ -1,0 +1,4 @@
+- Pixelfed support: Media is the start page instead of Home, and posts need at least one image or video
+- New Discover tab for Pixelfed accounts with the most liked posts today, this month or this year
+- Pixelfed profiles have no empty banner area, and always show the images
+- Placeholder banners (also on Mastodon) are no longer shown as an empty area at the top of the profile
