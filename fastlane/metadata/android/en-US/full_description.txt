@@ -1,4 +1,4 @@
-<p>Feditastic is an Android client for the Fediverse. It works with platforms such as <a href="https://pleroma.social">Pleroma</a>, Akkoma, GoToSocial and Mastodon. The app is shown in Norwegian when the phone is set to Norwegian (Bokmål or Nynorsk), and in English otherwise.</p>
+<p>Feditastic is an Android client for the Fediverse. It works with platforms such as <a href="https://pleroma.social">Pleroma</a>, Akkoma, GoToSocial, Mastodon and Pixelfed. The app is shown in Norwegian when the phone is set to Norwegian (Bokmål or Nynorsk), and in English otherwise.</p>
 
 <p><b>Features</b></p>
 <ul>

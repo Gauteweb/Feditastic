@@ -159,7 +159,10 @@ fun ComposeScreen(
     val length = text.text.codePointCount(0, text.text.length)
     val over = length > maxChars
     val uploading = attachments.any { it.id == null }
-    val canSend = !sending && !loadingEdit && !over && !uploading && altSaving == 0 &&
+    // Pixelfed avviser nye innlegg uten bilde eller video («Empty statuses are not allowed»); svar kan være bare tekst
+    val pixelfed = Graph.store.isPixelfed
+    val needsMedia = pixelfed && replyId == null && !editing && attachments.isEmpty()
+    val canSend = !sending && !loadingEdit && !over && !uploading && altSaving == 0 && !needsMedia &&
         (text.text.isNotBlank() || attachments.isNotEmpty())
 
     // Redigering: hent innleggets kildetekst og eksisterende vedlegg.
@@ -434,6 +437,9 @@ fun ComposeScreen(
                         .border(1.dp, PT.Border)
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                 )
+                if (needsMedia) {
+                    Text(stringResource(R.string.compose_pixelfed_needs_media), color = PT.Muted, fontSize = 13.sp)
+                }
                 if (attachments.isNotEmpty()) {
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),
@@ -561,7 +567,8 @@ fun ComposeScreen(
                         enabled = !editing,
                     )
                     DropdownMenu(expanded = visMenu, onDismissRequest = { visMenu = false }) {
-                        Visibilities.forEach { v ->
+                        // Pixelfed tillater ikke direktemeldinger som innlegg («Direct visibility is not available»)
+                        Visibilities.filter { !pixelfed || it != "direct" }.forEach { v ->
                             DropdownMenuItem(
                                 text = { Text(visibilityLabel(v)) },
                                 leadingIcon = { Icon(visibilityIcon(v), null) },

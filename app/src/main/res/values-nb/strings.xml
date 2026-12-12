@@ -8,6 +8,7 @@
     <string name="nav_local">Lokalt</string>
     <string name="nav_search">Søk</string>
     <string name="nav_media">Bilder</string>
+    <string name="nav_discover">Discover</string>
     <string name="nav_compose">Skriv</string>
     <string name="shortcut_compose_as">Nytt innlegg som %1$s</string>
     <string name="shortcut_logged_out">Denne brukeren er logget ut</string>
@@ -17,6 +18,10 @@
     <string name="title_local">Lokal tidslinje</string>
     <string name="title_federated">Fødererte innlegg</string>
     <string name="title_media">Bilder og video</string>
+    <string name="title_discover">Discover</string>
+    <string name="discover_daily">I dag</string>
+    <string name="discover_monthly">Måned</string>
+    <string name="discover_yearly">I år</string>
     <string name="title_notifications">Varsler</string>
     <string name="title_search">Søk</string>
     <string name="title_profile">Min profil</string>
@@ -173,6 +178,7 @@
     <!-- Tidslinjer -->
     <string name="empty_timeline">Ingen innlegg å vise ennå.</string>
     <string name="empty_media">Ingen innlegg med bilder eller video ennå.</string>
+    <string name="empty_discover">Ingen populære innlegg akkurat nå.</string>
     <string name="media_info_button">Om denne fanen</string>
     <string name="media_info_text">Her vises kun innlegg som inneholder et eller flere bilder eller videoer, og de vises med fokus på media istedet for tekst.</string>
     <string name="retry">Prøv igjen</string>
@@ -237,6 +243,7 @@
     <string name="compose_hint">Hva tenker du på?</string>
     <string name="compose_cw_label">Innholdsvarsel</string>
     <string name="compose_publish">Publiser</string>
+    <string name="compose_pixelfed_needs_media">Nye innlegg på Pixelfed må ha minst ett bilde eller en video.</string>
     <string name="compose_published">Innlegget er publisert</string>
     <string name="compose_attach">Legg ved bilde</string>
     <string name="compose_cw_toggle">Innholdsvarsel</string>

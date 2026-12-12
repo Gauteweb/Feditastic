@@ -6,6 +6,9 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -28,6 +31,23 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 class ApiException(val code: Int, message: String) : Exception(message)
+
+/** Sammenligner ID-er som tall når de er det (kortere = eldre), ellers som tekst. */
+internal fun compareIds(a: String, b: String): Int =
+    if (a.length != b.length && a.all(Char::isDigit) && b.all(Char::isDigit)) a.length.compareTo(b.length) else a.compareTo(b)
+
+/**
+ * Fletter sider fra flere tidslinjer (nyeste først) til én, uten dubletter. En side med [limit]
+ * innlegg kan ha flere eldre innlegg på serveren, så resultatet stopper ved det nyeste av de
+ * siste innleggene på slike sider. Da blir det ingen hull når neste side hentes fra det siste innlegget.
+ */
+internal fun <T> mergeNewest(pages: List<List<T>>, limit: Int, id: (T) -> String): List<T> {
+    val cutoff = pages.filter { it.size >= limit }.map { id(it.last()) }.maxWithOrNull(::compareIds)
+    return pages.flatten()
+        .distinctBy(id)
+        .filter { cutoff == null || compareIds(id(it), cutoff) >= 0 }
+        .sortedWith { a, b -> compareIds(id(b), id(a)) }
+}
 
 /**
  * Tynn klient mot Mastodon-kompatibelt API (Pleroma, Akkoma, Mastodon …).
@@ -196,6 +216,13 @@ class ApiClient(private val store: SessionStore) {
         return get(withPaging(path, maxId))
     }
 
+    /**
+     * Pixelfeds «Discover»: de mest likte offentlige bildeinnleggene på instansen siste døgn,
+     * måned eller år ([range] = daily, monthly eller yearly). Høyst 30 innlegg, uten sider.
+     */
+    suspend fun pixelfedTrending(range: String): List<Status> =
+        get("/api/v1.1/discover/posts/trending?range=${Uri.encode(range)}")
+
     suspend fun listTimeline(listId: String, maxId: String?): List<Status> =
         get(withPaging("/api/v1/timelines/list/$listId", maxId))
 
@@ -208,6 +235,16 @@ class ApiClient(private val store: SessionStore) {
      */
     suspend fun tagsTimeline(tags: List<String>, maxId: String?, onlyMedia: Boolean = false): List<Status> {
         if (tags.isEmpty()) return emptyList()
+        if (store.isPixelfed && tags.size > 1) {
+            // Pixelfed overser any[]: hent hver emneknagg for seg og flett sidene
+            val media = if (onlyMedia) "?only_media=true" else ""
+            val pages = coroutineScope {
+                tags.map { tag ->
+                    async { get<List<Status>>(withPaging("/api/v1/timelines/tag/${Uri.encode(tag)}$media", maxId)) }
+                }.awaitAll()
+            }
+            return mergeNewest(pages, limit = 20) { it.id }
+        }
         val params = tags.drop(1).map { "any[]=${Uri.encode(it)}" } + if (onlyMedia) listOf("only_media=true") else emptyList()
         val path = "/api/v1/timelines/tag/${Uri.encode(tags.first())}" +
             if (params.isEmpty()) "" else "?" + params.joinToString("&")

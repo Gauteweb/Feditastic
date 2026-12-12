@@ -3,7 +3,7 @@
 *[English](README.md) · Norsk*
 
 Dette er en Android-klient for Fediverset. Den virker mot plattformer som for eksempel Pleroma Social,
-Akkoma, GoToSocial og Mastodon. Appen har norsk og engelsk grensesnitt.
+Akkoma, GoToSocial, Mastodon og Pixelfed. Appen har norsk og engelsk grensesnitt.
 
 ## Skjermbilder
 
@@ -91,7 +91,7 @@ med samme nøkkel som den gamle, ellers må du avinstallere først.
 | Bilder | Coil |
 | Navigasjon | Navigation Compose |
 | Chat | Android WebView med [Cinny](https://cinny.in) fra chat.gaute.space |
-| API | Mastodon-kompatibelt API (`/api/v1/...`), som Pleroma, Akkoma, GoToSocial og Mastodon støtter |
+| API | Mastodon-kompatibelt API (`/api/v1/...`), som Pleroma, Akkoma, GoToSocial, Mastodon og Pixelfed støtter |
 | Redirect-skjema | `feditastic://oauth` |
 | OAuth-scopes | `read write follow push` |
 | Pakkenavn | `app.feditastic` (Kotlin-pakke: `app.pleromastisk`) |

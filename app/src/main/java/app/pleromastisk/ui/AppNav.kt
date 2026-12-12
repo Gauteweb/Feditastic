@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Info
@@ -118,6 +120,7 @@ import app.pleromastisk.data.MastoList
 import app.pleromastisk.data.MediaAttachment
 import app.pleromastisk.data.Status
 import app.pleromastisk.data.TimelineKind
+import app.pleromastisk.vm.DiscoverViewModel
 import app.pleromastisk.vm.AccountViewModel
 import app.pleromastisk.vm.EditProfileViewModel
 import app.pleromastisk.vm.AuthState
@@ -145,6 +148,7 @@ private const val FEDERATED_FEED = "__federated__"
 /** Den samlede emneknagg-feeden (emneknaggene brukeren har lagt til med +). */
 private const val TAGS_FEED = "__tags__"
 private const val MEDIA = "media"
+private const val DISCOVER = "discover"
 private const val NOTIFICATIONS = "notifications"
 private const val SEARCH = "search"
 private const val PROFILE = "profile"
@@ -181,19 +185,22 @@ object PendingNotifications {
     val requested = MutableStateFlow<String?>(null)
 }
 
-private val TopLevel = setOf(HOME, MEDIA, NOTIFICATIONS, SEARCH, PROFILE)
+private val TopLevel = setOf(HOME, MEDIA, DISCOVER, NOTIFICATIONS, SEARCH, PROFILE)
 
 /** Fanene i bunnmenyen, i samme rekkefølge som knappene (brukes ved sveiping). */
-private val TabOrder = listOf(HOME, MEDIA, NOTIFICATIONS, SEARCH, PROFILE)
+private val TabOrder = listOf(HOME, MEDIA, DISCOVER, NOTIFICATIONS, SEARCH, PROFILE)
+
+/** Pixelfed handler om bilder: der er «Bilder» startsiden, «Hjem» vises ikke, og «Discover» (trender) er med. */
+private fun tabsFor(pixelfed: Boolean) = if (pixelfed) TabOrder - HOME else TabOrder - DISCOVER
 
 /**
  * Sveip til venstre/høyre på en fane bytter til neste/forrige fane i bunnmenyen.
  * Loddrett rulling og ting som selv ruller sidelengs har forrang.
  */
-private fun Modifier.swipeBetweenTabs(route: String?, onNavigate: (String) -> Unit): Modifier {
-    val index = TabOrder.indexOf(route)
+private fun Modifier.swipeBetweenTabs(route: String?, tabs: List<String>, onNavigate: (String) -> Unit): Modifier {
+    val index = tabs.indexOf(route)
     if (index < 0) return this
-    return pointerInput(route) {
+    return pointerInput(route, tabs) {
         val threshold = 80.dp.toPx()
         var total = 0f
         detectHorizontalDragGestures(
@@ -208,7 +215,7 @@ private fun Modifier.swipeBetweenTabs(route: String?, onNavigate: (String) -> Un
                     total > threshold -> index - 1
                     else -> -1
                 }
-                TabOrder.getOrNull(next)?.let(onNavigate)
+                tabs.getOrNull(next)?.let(onNavigate)
             },
         )
     }
@@ -238,7 +245,7 @@ fun PleromastiskRoot(auth: AuthViewModel) {
                 LoginScreen(auth)
             } else {
                 // Ny bruker: alle skjermer (og ViewModels) lages på nytt
-                key(state.activeKey) { MainScaffold(auth, state, chat) }
+                key(state.activeKey, state.isPixelfed) { MainScaffold(auth, state, chat) }
                 if (state.addingAccount) {
                     Box(Modifier.fillMaxSize().background(PT.Bg)) {
                         LoginScreen(auth, onCancel = auth::cancelAddingAccount)
@@ -264,6 +271,8 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
     val lists by listsVm.lists.collectAsStateWithLifecycle()
     var selectedListId by rememberSaveable { mutableStateOf<String?>(null) }
     var mediaListId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Tidsrommet i «Discover» (Pixelfed): daily, monthly eller yearly
+    var discoverRange by rememberSaveable { mutableStateOf("daily") }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var showSwitcher by rememberSaveable { mutableStateOf(false) }
     var showThemes by rememberSaveable { mutableStateOf(false) }
@@ -419,7 +428,9 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     titleContent = if (route == HOME || route == MEDIA) { title ->
                         ListMenuTitle(
                             title = title,
+                            // Pixelfed har ikke lister (svarer alltid med en tom liste)
                             lists = lists,
+                            showLists = !state.isPixelfed,
                             selectedId = feedId,
                             onOpen = { listsVm.refresh() },
                             onSelect = { if (route == MEDIA) mediaListId = it else selectedListId = it },
@@ -441,7 +452,9 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                                 }
                             }
                         }
-                        if (route == HOME && selectedListId == LOCAL_FEED) {
+                        val localFeedShown = (route == HOME && selectedListId == LOCAL_FEED) ||
+                            (state.isPixelfed && route == MEDIA && mediaListId == LOCAL_FEED)
+                        if (localFeedShown) {
                             // Helsestatusen til tjeneren (/api/pleroma/healthcheck), bare på Pleroma med sjekken på
                             if (healthAvailable) {
                                 IconButton(onClick = { showHealth = true }) {
@@ -495,6 +508,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
         // Navigasjonsknapper og «skriv»-knappen ligger alltid nederst på siden.
         bottomBar = { if (showChrome) PBottomBar(
                 route,
+                pixelfed = state.isPixelfed,
                 onNavigate = ::go,
                 onDoubleTap = { scrollToTop.tryEmit(Unit); refreshRequests.tryEmit(Unit) },
                 onCompose = { nav.navigate(COMPOSE_BASE) },
@@ -509,9 +523,9 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
         ) {
         NavHost(
             navController = nav,
-            startDestination = HOME,
+            startDestination = if (state.isPixelfed) MEDIA else HOME,
             // consumeWindowInsets: imePadding() på sidene trekker fra bunnmenyen, som tastaturet uansett dekker
-            modifier = (if (showChrome) Modifier.padding(pad).consumeWindowInsets(pad) else Modifier).swipeBetweenTabs(route, ::go),
+            modifier = (if (showChrome) Modifier.padding(pad).consumeWindowInsets(pad) else Modifier).swipeBetweenTabs(route, tabsFor(state.isPixelfed), ::go),
             // Mellom faner glir siden inn fra siden den ligger på; ellers vanlig toning
             enterTransition = {
                 tabDirection(initialState, targetState)?.let { dir -> slideInHorizontally { w -> dir * w } }
@@ -577,7 +591,36 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                 )
                 StatusFeed(
                     vm, actionsFor(vm),
+                    // Uten «Hjem» (Pixelfed) vises oppdateringsbanneret her
+                    header = if (state.isPixelfed) ({ updateBanner() }) else null,
                     emptyText = if (listId == TAGS_FEED && tags.isEmpty()) R.string.tags_feed_empty else R.string.empty_media,
+                ) { s, a -> MediaPostCard(s, a) }
+            }
+            composable(DISCOVER) {
+                val range = discoverRange
+                val vm: DiscoverViewModel = viewModel(
+                    key = "discover_$range",
+                    factory = viewModelFactory { initializer { DiscoverViewModel(range) } },
+                )
+                StatusFeed(
+                    vm, actionsFor(vm),
+                    header = {
+                        item {
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                listOf(
+                                    "daily" to stringResource(R.string.discover_daily),
+                                    "monthly" to stringResource(R.string.discover_monthly),
+                                    "yearly" to stringResource(R.string.discover_yearly),
+                                ).forEach { (r, label) ->
+                                    PButton(label, { discoverRange = r }, Modifier.weight(1f), filled = range == r)
+                                }
+                            }
+                        }
+                    },
+                    emptyText = R.string.empty_discover,
                 ) { s, a -> MediaPostCard(s, a) }
             }
             composable(NOTIFICATIONS) {
@@ -708,6 +751,7 @@ private fun titleFor(route: String?): String = stringResource(
     when {
         route == HOME -> R.string.title_home
         route == MEDIA -> R.string.title_media
+        route == DISCOVER -> R.string.title_discover
         route == NOTIFICATIONS -> R.string.title_notifications
         route == SEARCH -> R.string.title_search
         route == PROFILE -> R.string.title_profile
@@ -753,6 +797,8 @@ private fun PTopBar(
 @Composable
 private fun PBottomBar(
     route: String?,
+    /** Pixelfed: uten «Hjem», med «Discover». */
+    pixelfed: Boolean,
     onNavigate: (String) -> Unit,
     onDoubleTap: () -> Unit,
     onCompose: () -> Unit,
@@ -791,8 +837,13 @@ private fun PBottomBar(
             Modifier.fillMaxWidth().navigationBarsPadding().height(58.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NavItem(Icons.Filled.Home, R.string.nav_home, route == HOME, peek == R.string.nav_home, { showLabel(R.string.nav_home) }) { tap(HOME) }
+            if (!pixelfed) {
+                NavItem(Icons.Filled.Home, R.string.nav_home, route == HOME, peek == R.string.nav_home, { showLabel(R.string.nav_home) }) { tap(HOME) }
+            }
             NavItem(Icons.Filled.Image, R.string.nav_media, route == MEDIA, peek == R.string.nav_media, { showLabel(R.string.nav_media) }) { tap(MEDIA) }
+            if (pixelfed) {
+                NavItem(Icons.Filled.Explore, R.string.nav_discover, route == DISCOVER, peek == R.string.nav_discover, { showLabel(R.string.nav_discover) }) { tap(DISCOVER) }
+            }
             NavItem(Icons.Filled.Notifications, R.string.nav_notifications, route == NOTIFICATIONS, peek == R.string.nav_notifications, { showLabel(R.string.nav_notifications) }) {
                 tap(NOTIFICATIONS)
             }
@@ -888,6 +939,7 @@ private fun NewNotificationsBadge(vm: NotificationsViewModel) {
 private fun ListMenuTitle(
     title: String,
     lists: List<MastoList>,
+    showLists: Boolean,
     selectedId: String?,
     onOpen: () -> Unit,
     onSelect: (String?) -> Unit,
@@ -951,6 +1003,7 @@ private fun ListMenuTitle(
                 leadingIcon = { Icon(Icons.Filled.Tag, null, tint = PT.Link) },
                 onClick = { open = false; onSelect(TAGS_FEED) },
             )
+            if (!showLists) return@DropdownMenu
             HorizontalDivider(color = PT.Border.copy(alpha = 0.5f))
             DropdownMenuItem(
                 enabled = false,

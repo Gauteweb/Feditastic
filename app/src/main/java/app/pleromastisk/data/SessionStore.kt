@@ -28,6 +28,8 @@ data class SavedAccount(
     val lastSeenNotification: String? = null,
     /** Om instansen er Pleroma; null til det er sjekket. */
     val isPleroma: Boolean? = null,
+    /** Om instansen er Pixelfed (bildedeling: «Bilder» i stedet for «Hjem», ingen lister); null til det er sjekket. */
+    val isPixelfed: Boolean? = null,
     /** Fargetemaet brukeren har valgt (id fra AppTheme); null = sist valgte tema i appen. */
     val theme: String? = null,
     /** Om bakgrunnsbildet vises for denne brukeren. */
@@ -148,6 +150,9 @@ class SessionStore(context: Context) {
     var features: List<String>
         get() = active?.features ?: emptyList()
         set(v) = updateActive { it.copy(features = v) }
+
+    /** Den aktive brukeren er på en Pixelfed-instans. */
+    val isPixelfed: Boolean get() = active?.isPixelfed == true
 
     // ---------- Innlogging som pågår ----------
 

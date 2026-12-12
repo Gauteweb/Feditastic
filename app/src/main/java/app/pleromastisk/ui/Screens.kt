@@ -77,6 +77,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.pleromastisk.Graph
 import app.pleromastisk.R
 import app.pleromastisk.data.Account
 import app.pleromastisk.data.Notification
@@ -508,7 +509,8 @@ fun AccountScreen(
         item {
             account?.let { a ->
                 Panel {
-                    if (a.header.isNotBlank()) {
+                    // Uten toppbilde (alltid på Pixelfed) starter panelet rett på profilbildet
+                    if (a.hasHeader) {
                         AsyncImage(
                             model = a.header, contentDescription = null, contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxWidth().height(120.dp).background(PT.Fg),
@@ -568,19 +570,21 @@ fun AccountScreen(
                                     enabled = r != null, filled = r?.following != true && r?.requested != true,
                                 )
                                 Spacer(Modifier.weight(1f))
-                                // Legg til i liste – helt til høyre på samme linje som «Følg»
-                                PButton(
-                                    stringResource(R.string.lists_button), { showLists = true },
-                                    icon = Icons.AutoMirrored.Filled.PlaylistAdd,
-                                )
+                                // Legg til i liste – helt til høyre på samme linje som «Følg» (ikke på Pixelfed, som mangler lister)
+                                if (!Graph.store.isPixelfed) {
+                                    PButton(
+                                        stringResource(R.string.lists_button), { showLists = true },
+                                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        // Alle innlegg / Kun media – mellom profilen og innleggene
-        item {
+        // Alle innlegg / Kun media – mellom profilen og innleggene (ikke på Pixelfed: der vises alltid bildene)
+        if (!Graph.store.isPixelfed) item {
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

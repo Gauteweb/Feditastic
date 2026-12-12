@@ -8,6 +8,7 @@
     <string name="nav_local">Local</string>
     <string name="nav_search">Search</string>
     <string name="nav_media">Media</string>
+    <string name="nav_discover">Discover</string>
     <string name="nav_compose">Write</string>
     <string name="shortcut_compose_as">New post as %1$s</string>
     <string name="shortcut_logged_out">This account is logged out</string>
@@ -17,6 +18,10 @@
     <string name="title_local">Local timeline</string>
     <string name="title_federated">Federated posts</string>
     <string name="title_media">Images and video</string>
+    <string name="title_discover">Discover</string>
+    <string name="discover_daily">Today</string>
+    <string name="discover_monthly">Month</string>
+    <string name="discover_yearly">This year</string>
     <string name="title_notifications">Notifications</string>
     <string name="title_search">Search</string>
     <string name="title_profile">My profile</string>
@@ -173,6 +178,7 @@
     <!-- Timelines -->
     <string name="empty_timeline">No posts to show yet.</string>
     <string name="empty_media">No posts with images or video yet.</string>
+    <string name="empty_discover">No trending posts right now.</string>
     <string name="media_info_button">About this tab</string>
     <string name="media_info_text">Only posts that contain one or more images or videos are shown here, and they are displayed with the focus on media instead of text.</string>
     <string name="retry">Try again</string>
@@ -237,6 +243,7 @@
     <string name="compose_hint">What\'s on your mind?</string>
     <string name="compose_cw_label">Content warning</string>
     <string name="compose_publish">Publish</string>
+    <string name="compose_pixelfed_needs_media">New Pixelfed posts need at least one image or video.</string>
     <string name="compose_published">The post has been published</string>
     <string name="compose_attach">Attach image</string>
     <string name="compose_cw_toggle">Content warning</string>

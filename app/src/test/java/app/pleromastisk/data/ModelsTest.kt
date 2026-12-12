@@ -95,4 +95,11 @@ class ModelsTest {
         // Slått av på tjeneren: svaret er bare {}
         assertNull(json.decodeFromString<Healthcheck>("{}").healthy)
     }
+
+    @Test fun plassholderErIkkeToppbilde() {
+        assertEquals(false, Account("1", header = "https://pixelfed.social/storage/headers/missing.png").hasHeader)
+        assertEquals(false, Account("1", header = "https://m.example/headers/original/missing.png").hasHeader)
+        assertEquals(false, Account("1").hasHeader)
+        assertEquals(true, Account("1", header = "https://p.example/media/header.jpg").hasHeader)
+    }
 }

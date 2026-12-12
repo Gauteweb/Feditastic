@@ -34,6 +34,8 @@ data class AuthState(
     val canEdit: Boolean = false,
     /** Instansen er Pleroma (har «Om»-side med panel og tjenestevilkår). */
     val isPleroma: Boolean = false,
+    /** Instansen er Pixelfed: bare «Bilder» (ikke «Hjem»), ingen lister, nye innlegg må ha bilde. */
+    val isPixelfed: Boolean = false,
 )
 
 /**
@@ -68,6 +70,7 @@ class AuthViewModel : ViewModel() {
             altLimit = store.altLimit,
             canEdit = editAllowed(store.features, active?.isPleroma),
             isPleroma = active?.isPleroma == true,
+            isPixelfed = active?.isPixelfed == true,
         )
     }
 
@@ -200,16 +203,19 @@ class AuthViewModel : ViewModel() {
                 maxChars = max, postFormats = formats, altLimit = altLimit, features = features,
                 // Uten svar fra instansen beholdes det som ble funnet sist
                 isPleroma = info?.isPleroma ?: it.isPleroma,
+                isPixelfed = info?.isPixelfed ?: it.isPixelfed,
             )
         }
         val savedPleroma = store.accounts.firstOrNull { it.key == key }?.isPleroma
         val isPleroma = savedPleroma == true
+        val isPixelfed = store.accounts.firstOrNull { it.key == key }?.isPixelfed == true
         // Brukeren kan ha byttet til en annen konto mens dette ble hentet
         if (store.activeKey != key) return
         _state.update {
             it.copy(
                 me = me, accounts = store.accounts, maxChars = max, postFormats = formats,
                 altLimit = altLimit, canEdit = editAllowed(features, savedPleroma), isPleroma = isPleroma,
+                isPixelfed = isPixelfed,
             )
         }
     }

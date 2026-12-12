@@ -61,6 +61,12 @@ data class Account(
     val source: AccountSource? = null,
 ) {
     val name: String get() = displayName.ifBlank { username }
+
+    /**
+     * Har brukeren et eget toppbilde? Pixelfed og Mastodon sender en plassholder
+     * (…/headers/missing.png) når det ikke finnes noe.
+     */
+    val hasHeader: Boolean get() = header.isNotBlank() && !header.endsWith("/missing.png")
 }
 
 /** Kildeteksten til egen profil. [note] og feltverdiene er ren tekst, ikke HTML. */
@@ -289,6 +295,9 @@ data class InstanceInfo(
 ) {
     /** Pleroma (eller en forgrening som Akkoma), ikke Mastodon e.l. */
     val isPleroma: Boolean get() = pleroma != null || "pleroma" in version.lowercase()
+
+    /** Pixelfed oppgir f.eks. «3.5.3 (compatible; Pixelfed 0.15.2)». */
+    val isPixelfed: Boolean get() = "pixelfed" in version.lowercase()
 
     /** Største antall profilfelt; Mastodon oppgir det sjelden, og har da fire. */
     val maxProfileFields: Int

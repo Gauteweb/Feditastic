@@ -1,1 +1,1 @@
-Fediverse-klient for Pleroma, Akkoma, GoToSocial og Mastodon
+Fediverse-klient for Pleroma, Akkoma, GoToSocial, Mastodon og Pixelfed

@@ -184,6 +184,12 @@ class MediaFeedViewModel(private val source: suspend (maxId: String?) -> List<St
     override val maxPagesPerLoad = 5
 }
 
+/** Pixelfeds «Discover» (trender) for [range]: daily, monthly eller yearly. Én side. */
+class DiscoverViewModel(private val range: String) : PagedStatusViewModel() {
+    override suspend fun fetch(maxId: String?) = if (maxId != null) emptyList() else Graph.api.pixelfedTrending(range)
+    override fun accept(s: Status) = (s.reblog ?: s).hasVisualMedia
+}
+
 class TagViewModel(private val tag: String) : PagedStatusViewModel() {
     override suspend fun fetch(maxId: String?) = Graph.api.tagTimeline(tag, maxId)
 }
@@ -223,8 +229,8 @@ class AccountViewModel(private val accountId: String) : PagedStatusViewModel() {
     private val _relationship = MutableStateFlow<Relationship?>(null)
     val relationship: StateFlow<Relationship?> = _relationship.asStateFlow()
 
-    /** «Kun media»: bare brukerens egne innlegg med bilde eller video. */
-    private val _mediaOnly = MutableStateFlow(false)
+    /** «Kun media»: bare brukerens egne innlegg med bilde eller video. Alltid på for Pixelfed, som bare har bildeinnlegg. */
+    private val _mediaOnly = MutableStateFlow(Graph.store.isPixelfed)
     val mediaOnly: StateFlow<Boolean> = _mediaOnly.asStateFlow()
 
     override suspend fun fetch(maxId: String?) = Graph.api.accountStatuses(accountId, maxId, _mediaOnly.value)

@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.pleromastisk.Graph
 import app.pleromastisk.R
 import app.pleromastisk.data.Account
 import app.pleromastisk.vm.EditField
@@ -143,9 +144,11 @@ fun EditProfileScreen(
                 // Alt i ett panel, som på profilsiden, så teksten ikke står rett på bakgrunnsbildet
                 Panel {
                     // Toppbilde med profilbildet over nedre kant. Trykk for å bytte.
-                    Box(Modifier.fillMaxWidth().height(176.dp)) {
+                    // Pixelfed har ikke toppbilder (tar bare imot profilbilde): da vises bare profilbildet.
+                    val headerSupported = !Graph.store.isPixelfed
+                    Box(Modifier.fillMaxWidth().height(if (headerSupported) 176.dp else 112.dp)) {
                         val changeHeader = stringResource(R.string.edit_profile_change_header)
-                        Box(
+                        if (headerSupported) Box(
                             Modifier
                                 .fillMaxWidth()
                                 .height(132.dp)
@@ -153,14 +156,14 @@ fun EditProfileScreen(
                                 .clickable(onClickLabel = changeHeader) { pickHeader.launch(imagesOnly) },
                         ) {
                             AsyncImage(
-                                model = state.header ?: original.header.ifBlank { null },
+                                model = state.header ?: original.header.takeIf { original.hasHeader },
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),
                             )
                             CameraBadge(changeHeader, Modifier.align(Alignment.TopEnd))
                         }
-                        HorizontalDivider(color = PT.Border, modifier = Modifier.padding(top = 132.dp))
+                        if (headerSupported) HorizontalDivider(color = PT.Border, modifier = Modifier.padding(top = 132.dp))
                         val changeAvatar = stringResource(R.string.edit_profile_change_avatar)
                         Box(
                             Modifier
