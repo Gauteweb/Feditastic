@@ -1,0 +1,1 @@
+- "About Feditastic" now mentions Pixelfed
