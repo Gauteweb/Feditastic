@@ -1,5 +1,6 @@
 package app.pleromastisk.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,10 +51,13 @@ fun AccountSwitchDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 accounts.forEach { a ->
                     val active = a.key == activeKey
+                    // Boksen har fargene i temaet brukeren har valgt, så det er lett å se hvem som er hvem.
+                    val c = (if (active) PT.theme else AppTheme.resolve(a.theme, PT.systemDark)).colors
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .border(1.dp, if (active) PT.Border else PT.Border.copy(alpha = 0.35f))
+                            .background(c.bg)
+                            .border(if (active) 2.dp else 1.dp, c.border)
                             .clickable { if (active) onDismiss() else onSelect(a.key) }
                             .padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -63,18 +67,18 @@ fun AccountSwitchDialog(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 a.displayName.ifBlank { a.acct.ifBlank { a.handle } },
-                                color = PT.Text, fontWeight = FontWeight.Bold,
+                                color = c.topBarText, fontWeight = FontWeight.Bold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                "@" + a.handle, color = PT.Muted, style = MaterialTheme.typography.bodySmall,
+                                "@" + a.handle, color = c.text.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
                         if (active) {
                             Icon(
                                 Icons.Filled.Check, stringResource(R.string.switch_account_active),
-                                tint = PT.TopBarText, modifier = Modifier.size(22.dp),
+                                tint = c.topBarText, modifier = Modifier.size(22.dp),
                             )
                         }
                     }
