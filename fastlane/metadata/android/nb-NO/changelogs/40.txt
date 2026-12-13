@@ -1,0 +1,4 @@
+- Pixelfed: emneknagger vises som bilde-feed, som i Bilder
+- Pixelfed: redigering av profilen virker (navn opptil 30 og bio opptil 200 tegn, profilbildet som JPEG eller PNG)
+- Linjeskift i bio på Pixelfed vises på profilsiden
+- Feilmeldinger fra Pixelfed viser årsaken i stedet for bare HTTP-koden

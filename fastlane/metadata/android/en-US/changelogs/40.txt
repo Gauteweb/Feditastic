@@ -1,0 +1,4 @@
+- Pixelfed: hashtags are shown as an image feed, like in Media
+- Pixelfed: editing the profile works (name up to 30 and bio up to 200 characters, the profile picture as JPEG or PNG)
+- Line breaks in Pixelfed bios are shown on the profile
+- Error messages from Pixelfed show the reason instead of just the HTTP code
