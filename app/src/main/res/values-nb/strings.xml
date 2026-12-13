@@ -72,7 +72,7 @@
     <string name="chat_info_button">Om Matrix</string>
     <string name="chat_info_text">Her kan du logge på hvilken som helst Matrix-server, men du må ha opprettet en bruker først via nettleseren.\n\nDenne funksjonen leveres fra gaute.space med Matrix-klienten Cinny.</string>
     <string name="about_title">Om Feditastic</string>
-    <string name="about_p1">Denne appen er utviklet med Claude Code av Gaute Holmin for tjenester som Pleroma Social, Akkoma, GoToSocial og Mastodon.</string>
+    <string name="about_p1">Denne appen er utviklet med Claude Code av Gaute Holmin for tjenester som Pleroma Social, Akkoma, GoToSocial, Mastodon og Pixelfed.</string>
     <string name="about_p3">Du kan laste ned kildekoden og videreutvikle appen selv fra</string>
     <string name="about_version">Versjon: %1$s</string>
     <string name="about_close">Lukk</string>
