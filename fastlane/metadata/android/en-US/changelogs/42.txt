@@ -1,0 +1,1 @@
+- "Switch account" shows each account in the colours of its own theme

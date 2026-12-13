@@ -1,0 +1,1 @@
+- «Bytt bruker» viser hver bruker i fargene til sitt eget tema
