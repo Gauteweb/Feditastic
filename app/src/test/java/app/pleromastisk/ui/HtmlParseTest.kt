@@ -118,4 +118,13 @@ class HtmlParseTest {
         val p = parseHtml("<ul><li>a</li></ul>")
         assertTrue(p.indents.single().first > 0f)
     }
+
+    @Test fun pixelfedLinjeskiftBlirLinjer() {
+        val bio = "Hei, jeg er <a href=\"https://p.example/x\">@x</a>!\n\n<a href=\"https://p.example/t\">#foto</a>\nlinje tre\n"
+        assertEquals("Hei, jeg er @x!\n\n#foto\nlinje tre", parseHtml(bio).text)
+    }
+
+    @Test fun linjeskiftIVanligHtmlSlåsSammen() {
+        assertEquals("a b", parseHtml("<p>a\nb</p>").text)
+    }
 }

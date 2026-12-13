@@ -135,6 +135,12 @@ fun EditProfileScreen(
         }
 
         val original = state.original
+        // Pixelfed avviser (422) visningsnavn over 30 og bio over 200 tegn
+        val pixelfed = Graph.store.isPixelfed
+        val nameLimit = if (pixelfed) PIXELFED_NAME_LIMIT else null
+        val noteLimit = if (pixelfed) PIXELFED_NOTE_LIMIT else null
+        val overLimit = (nameLimit != null && state.displayName.length > nameLimit) ||
+            (noteLimit != null && state.note.length > noteLimit)
         if (state.loading || original == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (state.loading) CircularProgressIndicator(color = PT.Link, strokeWidth = 2.dp, modifier = Modifier.size(32.dp))
@@ -145,7 +151,7 @@ fun EditProfileScreen(
                 Panel {
                     // Toppbilde med profilbildet over nedre kant. Trykk for å bytte.
                     // Pixelfed har ikke toppbilder (tar bare imot profilbilde): da vises bare profilbildet.
-                    val headerSupported = !Graph.store.isPixelfed
+                    val headerSupported = !pixelfed
                     Box(Modifier.fillMaxWidth().height(if (headerSupported) 176.dp else 112.dp)) {
                         val changeHeader = stringResource(R.string.edit_profile_change_header)
                         if (headerSupported) Box(
@@ -201,15 +207,16 @@ fun EditProfileScreen(
                             id = "display_name", host = emojiHost,
                             capitalization = KeyboardCapitalization.Words,
                         )
-                        Counter(state.displayName.length)
+                        Counter(state.displayName.length, nameLimit)
                         EmojiTextField(
                             state.note, vm::setNote,
                             label = stringResource(R.string.edit_profile_bio),
                             id = "note", host = emojiHost,
                             singleLine = false, minHeight = 140.dp,
                         )
-                        Counter(state.note.length)
-                        FieldsEditor(
+                        Counter(state.note.length, noteLimit)
+                        // Pixelfed har ikke profilfelt
+                        if (!pixelfed) FieldsEditor(
                             fields = state.fields,
                             maxFields = state.maxFields,
                             emojiHost = emojiHost,
@@ -237,7 +244,7 @@ fun EditProfileScreen(
                 PButton(
                     stringResource(if (state.saving) R.string.edit_profile_saving else R.string.edit_profile_save),
                     vm::save, Modifier.weight(1f),
-                    enabled = state.dirty && !state.saving, filled = true,
+                    enabled = state.dirty && !state.saving && !overLimit, filled = true,
                 )
             }
         }
@@ -377,13 +384,20 @@ private fun EmojiTextField(
 
 /** Tegnteller under et tekstfelt, helt til høyre. */
 @Composable
-private fun Counter(n: Int) {
+private fun Counter(n: Int, limit: Int? = null) {
+    val over = limit != null && n > limit
     Text(
-        n.toString(), color = PT.Muted, textAlign = TextAlign.End,
+        if (limit != null) "$n / $limit" else n.toString(),
+        color = if (over) PT.Orange else PT.Muted,
+        fontWeight = if (over) FontWeight.Bold else FontWeight.Normal,
+        textAlign = TextAlign.End,
         style = MaterialTheme.typography.bodySmall,
         modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
     )
 }
+
+private const val PIXELFED_NAME_LIMIT = 30
+private const val PIXELFED_NOTE_LIMIT = 200
 
 /** Lite kameramerke i hjørnet av et bilde som kan byttes. */
 @Composable

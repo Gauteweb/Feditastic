@@ -361,7 +361,21 @@ internal fun ParsedHtml.withParagraphBreaks(): ParsedHtml {
     )
 }
 
-internal fun parseHtml(html: String): ParsedHtml {
+/** Blokktagger som viser at HTML-en selv bestemmer linjene. */
+private val BlockMarkup = Regex("""<(p|br|pre|div|li|blockquote)\b""", RegexOption.IGNORE_CASE)
+
+/**
+ * Pixelfed sender bio og bildetekster som HTML med vanlige linjeskift (\n) i stedet for <br> og <p>.
+ * Uten blokktagger i det hele tatt gjøres linjeskiftene om til <br>, så de ikke slås sammen til mellomrom.
+ */
+internal fun plainNewlinesToBreaks(html: String): String {
+    val trimmed = html.trim()
+    if ('\n' !in trimmed || BlockMarkup.containsMatchIn(trimmed)) return html
+    return trimmed.replace("\r\n", "\n").replace("\n", "<br>")
+}
+
+internal fun parseHtml(source: String): ParsedHtml {
+    val html = plainNewlinesToBreaks(source)
     val b = HtmlBuilder()
     var last = 0
     for (m in TokenRegex.findAll(html)) {

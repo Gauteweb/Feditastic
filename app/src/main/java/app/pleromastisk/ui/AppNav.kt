@@ -664,11 +664,17 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
             composable(CHAT) { ChatScreen(chat) }
             composable("tag/{tag}", arguments = listOf(navArgument("tag") { type = NavType.StringType })) { e ->
                 val tag = e.arguments?.getString("tag").orEmpty()
+                // Pixelfed: emneknaggen vises som bilde-feed, som i «Bilder»
+                val pixelfed = state.isPixelfed
                 val vm: TagViewModel = viewModel(
                     key = "tag_$tag",
-                    factory = viewModelFactory { initializer { TagViewModel(tag) } },
+                    factory = viewModelFactory { initializer { TagViewModel(tag, onlyMedia = pixelfed) } },
                 )
-                StatusFeed(vm, actionsFor(vm))
+                if (pixelfed) {
+                    StatusFeed(vm, actionsFor(vm), emptyText = R.string.empty_media) { s, a -> MediaPostCard(s, a) }
+                } else {
+                    StatusFeed(vm, actionsFor(vm))
+                }
             }
             composable("account/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
                 val id = e.arguments?.getString("id").orEmpty()

@@ -87,8 +87,10 @@ class ApiClient(private val store: SessionStore) {
             }
         }
 
+    /** Mastodon og Pleroma sender feilen i «error», Pixelfed (Laravel) i «message». */
     private fun errorMessage(body: String): String? = runCatching {
-        json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.contentOrNull
+        val o = json.parseToJsonElement(body).jsonObject
+        o["error"]?.jsonPrimitive?.contentOrNull ?: o["message"]?.jsonPrimitive?.contentOrNull
     }.getOrNull()
 
     private suspend inline fun <reified T> get(path: String): T =
@@ -226,8 +228,8 @@ class ApiClient(private val store: SessionStore) {
     suspend fun listTimeline(listId: String, maxId: String?): List<Status> =
         get(withPaging("/api/v1/timelines/list/$listId", maxId))
 
-    suspend fun tagTimeline(tag: String, maxId: String?): List<Status> =
-        get(withPaging("/api/v1/timelines/tag/${Uri.encode(tag)}", maxId))
+    suspend fun tagTimeline(tag: String, maxId: String?, onlyMedia: Boolean = false): List<Status> =
+        get(withPaging("/api/v1/timelines/tag/${Uri.encode(tag)}" + if (onlyMedia) "?only_media=true" else "", maxId))
 
     /**
      * Innlegg med minst én av [tags] (den samlede emneknagg-feeden): `/timelines/tag/første?any[]=resten`,
@@ -422,23 +424,29 @@ class ApiClient(private val store: SessionStore) {
         fields: List<Pair<String, String>>,
         fieldRows: Int,
     ): Account {
+        // Pixelfed har ikke profilfelt eller toppbilde, og tar bare imot JPEG eller PNG som profilbilde
+        val pixelfed = store.isPixelfed
         val b = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("display_name", displayName)
             .addFormDataPart("note", note)
-        for (i in 0 until maxOf(fields.size, fieldRows)) {
+        if (!pixelfed) for (i in 0 until maxOf(fields.size, fieldRows)) {
             val (name, value) = fields.getOrNull(i) ?: ("" to "")
             b.addFormDataPart("fields_attributes[$i][name]", name)
             b.addFormDataPart("fields_attributes[$i][value]", value)
         }
         avatar?.let {
-            val (bytes, mime) = profileImage(resolver, it, maxSide = 800)
+            val (bytes, mime) = profileImage(resolver, it, maxSide = 800, jpegOrPngOnly = pixelfed)
             b.addFormDataPart("avatar", "avatar.${extFor(mime)}", bytes.toRequestBody(mime.toMediaType()))
         }
-        header?.let {
+        header?.takeUnless { pixelfed }?.let {
             val (bytes, mime) = profileImage(resolver, it, maxSide = 1500)
             b.addFormDataPart("header", "header.${extFor(mime)}", bytes.toRequestBody(mime.toMediaType()))
         }
-        return exec(builder("/api/v1/accounts/update_credentials").patch(b.build()).build()) {
+        // PHP leser ikke multipart-skjema i PATCH, så Pixelfed får POST (som det også godtar)
+        val request = builder("/api/v1/accounts/update_credentials")
+            .let { r -> if (pixelfed) r.post(b.build()) else r.patch(b.build()) }
+            .build()
+        return exec(request) {
             json.decodeFromString<Account>(it)
         }
     }
@@ -450,12 +458,16 @@ class ApiClient(private val store: SessionStore) {
      * store filer skaleres ned til [maxSide] piksler og lagres som JPEG, siden mange
      * instanser avviser profilbilder over 2 MB.
      */
-    private suspend fun profileImage(resolver: ContentResolver, uri: Uri, maxSide: Int): Pair<ByteArray, String> =
+    /** [jpegOrPngOnly]: andre formater (WebP, HEIC …) gjøres om til JPEG, også når filen er liten nok. */
+    private suspend fun profileImage(
+        resolver: ContentResolver, uri: Uri, maxSide: Int, jpegOrPngOnly: Boolean = false,
+    ): Pair<ByteArray, String> =
         withContext(Dispatchers.IO) {
             val mime = resolver.getType(uri) ?: "image/jpeg"
             val data = resolver.openInputStream(uri)?.use { it.readBytes() }
                 ?: throw IOException("Kunne ikke lese filen")
-            if (data.size <= PROFILE_IMAGE_MAX_BYTES) return@withContext data to mime
+            val formatOk = !jpegOrPngOnly || mime == "image/jpeg" || mime == "image/png"
+            if (data.size <= PROFILE_IMAGE_MAX_BYTES && formatOk) return@withContext data to mime
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
             var sample = 1

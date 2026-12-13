@@ -190,8 +190,11 @@ class DiscoverViewModel(private val range: String) : PagedStatusViewModel() {
     override fun accept(s: Status) = (s.reblog ?: s).hasVisualMedia
 }
 
-class TagViewModel(private val tag: String) : PagedStatusViewModel() {
-    override suspend fun fetch(maxId: String?) = Graph.api.tagTimeline(tag, maxId)
+/** Én emneknagg. [onlyMedia] (Pixelfed): bare innlegg med bilder eller video, som i «Bilder». */
+class TagViewModel(private val tag: String, private val onlyMedia: Boolean = false) : PagedStatusViewModel() {
+    override suspend fun fetch(maxId: String?) = Graph.api.tagTimeline(tag, maxId, onlyMedia)
+    override fun accept(s: Status) = !onlyMedia || (s.reblog ?: s).hasVisualMedia
+    override val maxPagesPerLoad get() = if (onlyMedia) 5 else 1
 }
 
 /** Den samlede emneknagg-feeden: innlegg med minst én av [tags]. */
