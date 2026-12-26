@@ -1,0 +1,2 @@
+- «Kopier tekst» i ⋯-menyen på innlegg
+- Emneknagger har fått egen fane i bunnmenyen, og «Bilder og video» er nå et valg under Hjem (ikke på Pixelfed)

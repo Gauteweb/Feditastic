@@ -1,0 +1,2 @@
+- "Copy text" in the ⋯ menu on posts
+- Hashtags get their own tab in the bottom menu, and "Images and video" is now a choice under Home (not on Pixelfed)
