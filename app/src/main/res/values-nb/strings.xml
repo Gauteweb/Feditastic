@@ -341,4 +341,18 @@
     <string name="tags_feed_removed">#%1$s er fjernet fra emneknagg-feeden</string>
     <string name="tags_feed_empty">Ingen emneknagger i denne feeden ennå. Trykk på en emneknagg i et innlegg, og trykk så på + øverst for å legge den til.</string>
     <string name="tags_feed_about_title">Emneknagger i feeden</string>
+    <string name="drafts_button">Kladder (%1$d av %2$d)</string>
+    <string name="drafts_title">Kladder (%1$d/%2$d)</string>
+    <string name="drafts_empty">Ingen lagrede kladder.</string>
+    <string name="drafts_full">Du kan ha maks %1$d kladder. Slett en for å lagre en ny.</string>
+    <string name="draft_save">Lagre som kladd</string>
+    <string name="draft_update">Oppdater kladden</string>
+    <string name="draft_saved">Kladden er lagret</string>
+    <string name="draft_delete">Slett kladd</string>
+    <string name="draft_current">åpen</string>
+    <string name="draft_untitled">(tom)</string>
+    <string name="draft_leave_title">Lagre som kladd?</string>
+    <string name="draft_leave_text">Du kan åpne kladden igjen senere. Vedlegg blir ikke lagret.</string>
+    <string name="draft_keep_writing">Skriv videre</string>
+    <string name="draft_discard">Forkast</string>
 </resources>

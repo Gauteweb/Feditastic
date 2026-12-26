@@ -1,6 +1,8 @@
 package app.pleromastisk.ui
 
 import android.net.Uri
+import android.text.format.DateUtils
+import androidx.activity.compose.BackHandler
 import android.text.Html
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -28,6 +30,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Drafts
 import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
@@ -68,6 +72,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.TextFieldValue
@@ -77,13 +82,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pleromastisk.Graph
 import app.pleromastisk.R
+import app.pleromastisk.data.Draft
 import app.pleromastisk.data.Emoji
+import app.pleromastisk.data.SessionStore
 import app.pleromastisk.userMessage
 import coil.compose.AsyncImage
 import app.pleromastisk.data.Account
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /** Et vedlegg i innlegget – enten nylig lastet opp fra telefonen eller eksisterende (ved redigering). */
 private data class Attachment(
@@ -155,6 +163,16 @@ fun ComposeScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val attachments = remember { mutableStateListOf<Attachment>() }
 
+    // Kladder: bare for nye innlegg (ikke svar eller redigering)
+    val draftsAllowed = !editing && replyId == null
+    val drafts = remember { mutableStateListOf<Draft>().apply { if (draftsAllowed) addAll(Graph.store.drafts) } }
+    /** Kladden som er åpen nå (lagres den igjen, erstattes den). */
+    var draftId by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Innholdet slik det sist ble lagret eller åpnet, så vi vet om noe er endret siden. */
+    var savedSnapshot by rememberSaveable { mutableStateOf<String?>(null) }
+    var draftsOpen by remember { mutableStateOf(false) }
+    var askSaveOnLeave by remember { mutableStateOf(false) }
+
     val markdownSupported = "text/markdown" in postFormats
     val length = text.text.codePointCount(0, text.text.length)
     val over = length > maxChars
@@ -164,6 +182,64 @@ fun ComposeScreen(
     val needsMedia = pixelfed && replyId == null && !editing && attachments.isEmpty()
     val canSend = !sending && !loadingEdit && !over && !uploading && altSaving == 0 && !needsMedia &&
         (text.text.isNotBlank() || attachments.isNotEmpty())
+
+    fun currentDraft(id: String) = Draft(
+        id = id, text = text.text, cw = cw, cwOn = cwOn, visibility = visibility,
+        markdown = markdown, language = language, savedAt = System.currentTimeMillis(),
+    )
+
+    fun snapshot() = listOf(text.text, cw, cwOn, visibility, markdown, language).joinToString("\u0000")
+
+    val hasContent = text.text.isNotBlank() || (cwOn && cw.isNotBlank())
+    val unsaved = draftsAllowed && hasContent && snapshot() != savedSnapshot
+    val draftsFull = drafts.size >= SessionStore.MAX_DRAFTS && drafts.none { it.id == draftId }
+
+    fun refreshDrafts() {
+        drafts.clear()
+        drafts.addAll(Graph.store.drafts)
+    }
+
+    /** Lagrer det som er skrevet som kladd. Returnerer false hvis det ikke er plass. */
+    fun saveDraft(): Boolean {
+        val d = currentDraft(draftId ?: UUID.randomUUID().toString())
+        if (!Graph.store.saveDraft(d)) {
+            Graph.toast(Graph.str(R.string.drafts_full, SessionStore.MAX_DRAFTS))
+            return false
+        }
+        draftId = d.id
+        savedSnapshot = snapshot()
+        refreshDrafts()
+        Graph.toast(Graph.str(R.string.draft_saved))
+        return true
+    }
+
+    fun openDraft(d: Draft) {
+        text = TextFieldValue(d.text, TextRange(d.text.length))
+        cw = d.cw
+        cwOn = d.cwOn
+        visibility = if (pixelfed && d.visibility == "direct") "public" else d.visibility
+        markdown = d.markdown && markdownSupported
+        language = d.language ?: language
+        draftId = d.id
+        savedSnapshot = snapshot()
+        runCatching { focus.requestFocus() }
+    }
+
+    fun deleteDraft(d: Draft) {
+        Graph.store.deleteDraft(d.id)
+        if (d.id == draftId) {
+            draftId = null
+            savedSnapshot = null
+        }
+        refreshDrafts()
+    }
+
+    /** Avbryt / tilbake: spør om å lagre som kladd hvis noe er skrevet og ikke lagret. */
+    fun leave() {
+        if (unsaved && !sending) askSaveOnLeave = true else onClose()
+    }
+
+    BackHandler(enabled = unsaved && !sending) { askSaveOnLeave = true }
 
     // Redigering: hent innleggets kildetekst og eksisterende vedlegg.
     LaunchedEffect(editId) {
@@ -316,6 +392,8 @@ fun ComposeScreen(
                         language = language,
                     )
                     language?.let { Graph.store.language = it }
+                    // Kladden er publisert og trengs ikke lenger
+                    draftId?.let { Graph.store.deleteDraft(it) }
                     Graph.toast(Graph.str(R.string.compose_published))
                 }
                 Graph.posted.tryEmit(Unit)
@@ -331,6 +409,55 @@ fun ComposeScreen(
     }
 
     if (showMarkdownHelp) MarkdownHelpDialog(onDismiss = { showMarkdownHelp = false })
+
+    if (draftsOpen) {
+        DraftsDialog(
+            drafts = drafts,
+            currentId = draftId,
+            canSave = hasContent && !draftsFull,
+            full = draftsFull,
+            onSave = { saveDraft() },
+            onOpen = { d -> draftsOpen = false; openDraft(d) },
+            onDelete = ::deleteDraft,
+            onDismiss = { draftsOpen = false },
+        )
+    }
+
+    if (askSaveOnLeave) {
+        AlertDialog(
+            onDismissRequest = { askSaveOnLeave = false },
+            modifier = Modifier.border(1.dp, PT.Border),
+            containerColor = PT.Fg,
+            title = {
+                Text(stringResource(R.string.draft_leave_title), color = PT.TopBarText, fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Text(
+                    if (draftsFull) stringResource(R.string.drafts_full, SessionStore.MAX_DRAFTS)
+                    else stringResource(R.string.draft_leave_text),
+                    color = PT.FgText,
+                )
+            },
+            confirmButton = {
+                if (!draftsFull) {
+                    TextButton(onClick = {
+                        askSaveOnLeave = false
+                        if (saveDraft()) onClose()
+                    }) { Text(stringResource(R.string.draft_save), color = PT.Link) }
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { askSaveOnLeave = false }) {
+                        Text(stringResource(R.string.draft_keep_writing), color = PT.Link)
+                    }
+                    TextButton(onClick = { askSaveOnLeave = false; onClose() }) {
+                        Text(stringResource(R.string.draft_discard), color = PT.Orange)
+                    }
+                }
+            },
+        )
+    }
 
     altTarget?.let { target ->
         AltTextDialog(
@@ -357,6 +484,15 @@ fun ComposeScreen(
                     color = PT.TopBarText, fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleLarge,
                 )
+                if (draftsAllowed) {
+                    IconButton(onClick = { draftsOpen = true }, modifier = Modifier.padding(end = 4.dp)) {
+                        Icon(
+                            Icons.Filled.Drafts,
+                            stringResource(R.string.drafts_button, drafts.size, SessionStore.MAX_DRAFTS),
+                            tint = PT.TopBarText,
+                        )
+                    }
+                }
                 // Hjelp til Markdown vises bare når Markdown er slått på
                 if (markdown && markdownSupported) {
                     IconButton(onClick = { showMarkdownHelp = true }, modifier = Modifier.padding(end = 4.dp)) {
@@ -588,7 +724,7 @@ fun ComposeScreen(
                 Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PButton(stringResource(R.string.cancel), onClose, Modifier.weight(1f))
+                PButton(stringResource(R.string.cancel), { leave() }, Modifier.weight(1f))
                 PButton(
                     stringResource(if (editing) R.string.compose_update else R.string.compose_publish),
                     { send() }, Modifier.weight(1f),
@@ -597,6 +733,81 @@ fun ComposeScreen(
             }
         }
     }
+}
+
+/** Listen over kladder: lagre det som er skrevet, åpne eller slette en kladd. */
+@Composable
+private fun DraftsDialog(
+    drafts: List<Draft>,
+    currentId: String?,
+    canSave: Boolean,
+    full: Boolean,
+    onSave: () -> Unit,
+    onOpen: (Draft) -> Unit,
+    onDelete: (Draft) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.border(1.dp, PT.Border),
+        containerColor = PT.Fg,
+        title = {
+            Text(
+                stringResource(R.string.drafts_title, drafts.size, SessionStore.MAX_DRAFTS),
+                color = PT.TopBarText, fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PButton(
+                    stringResource(if (currentId != null && drafts.any { it.id == currentId }) R.string.draft_update else R.string.draft_save),
+                    onSave, Modifier.fillMaxWidth(), enabled = canSave, filled = true,
+                )
+                if (full) {
+                    Text(stringResource(R.string.drafts_full, SessionStore.MAX_DRAFTS), color = PT.Muted, fontSize = 13.sp)
+                }
+                if (drafts.isEmpty()) {
+                    Text(stringResource(R.string.drafts_empty), color = PT.Muted)
+                }
+                drafts.forEach { d ->
+                    val current = d.id == currentId
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, if (current) PT.Link else PT.Border)
+                            .clickable { onOpen(d) }
+                            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            val preview = d.text.ifBlank { d.cw }.trim()
+                            Text(
+                                preview.ifBlank { stringResource(R.string.draft_untitled) },
+                                color = PT.FgText, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                DateUtils.formatDateTime(
+                                    context, d.savedAt,
+                                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+                                ) + if (current) " · " + stringResource(R.string.draft_current) else "",
+                                color = PT.Muted, style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        IconButton(onClick = { onDelete(d) }) {
+                            Icon(Icons.Filled.Delete, stringResource(R.string.draft_delete), tint = PT.Muted)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.markdown_help_close), color = PT.Link) }
+        },
+    )
 }
 
 /** Dialog for alt-tekst: forhåndsvisning av bildet, tekstfelt og teller mot instansens grense. */

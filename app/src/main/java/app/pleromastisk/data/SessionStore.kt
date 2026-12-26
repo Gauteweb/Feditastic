@@ -46,6 +46,20 @@ data class SavedAccount(
         }
 }
 
+/** En lagret kladd til et nytt innlegg (bare tekst og valg – vedlegg lagres ikke). */
+@Serializable
+data class Draft(
+    val id: String,
+    val text: String,
+    val cw: String = "",
+    val cwOn: Boolean = false,
+    val visibility: String = "public",
+    val markdown: Boolean = false,
+    val language: String? = null,
+    /** Når kladden sist ble lagret (millisekunder). */
+    val savedAt: Long = 0,
+)
+
 /**
  * Lagrer brukerne lokalt (privat SharedPreferences). Én bruker er aktiv om gangen, og
  * egenskapene [instance], [token], [maxChars] osv. gjelder den aktive brukeren.
@@ -124,6 +138,7 @@ class SessionStore(context: Context) {
     fun removeAccount(key: String) {
         val rest = accounts.filter { it.key != key }
         saveAccounts(rest)
+        sp.edit().remove("drafts_$key").apply()
         if (sp.getString("active_account", null) == key) activeKey = rest.firstOrNull()?.key
     }
 
@@ -192,6 +207,34 @@ class SessionStore(context: Context) {
             val k = activeKey ?: return
             sp.edit().putString("search_history_$k", json.encodeToString(v)).apply()
         }
+
+    /** Kladdene til den aktive brukeren, nyeste først (maks [MAX_DRAFTS]). */
+    var drafts: List<Draft>
+        get() = activeKey?.let { k ->
+            runCatching { json.decodeFromString<List<Draft>>(sp.getString("drafts_$k", null) ?: "[]") }
+                .getOrDefault(emptyList())
+        }.orEmpty()
+        set(v) {
+            val k = activeKey ?: return
+            sp.edit().putString("drafts_$k", json.encodeToString(v.sortedByDescending { it.savedAt })).apply()
+        }
+
+    /**
+     * Lagrer kladden (erstatter en med samme id). Returnerer false hvis det allerede finnes
+     * [MAX_DRAFTS] andre kladder.
+     */
+    @Synchronized
+    fun saveDraft(draft: Draft): Boolean {
+        val others = drafts.filter { it.id != draft.id }
+        if (others.size >= MAX_DRAFTS) return false
+        drafts = others + draft
+        return true
+    }
+
+    @Synchronized
+    fun deleteDraft(id: String) {
+        drafts = drafts.filter { it.id != id }
+    }
 
     // ---------- Felles for alle brukere ----------
 
@@ -309,5 +352,6 @@ class SessionStore(context: Context) {
     companion object {
         const val DEFAULT_MAX_CHARS = 5000
         const val DEFAULT_ALT_LIMIT = 1500
+        const val MAX_DRAFTS = 3
     }
 }

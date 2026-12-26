@@ -341,4 +341,18 @@
     <string name="tags_feed_removed">#%1$s removed from the hashtag feed</string>
     <string name="tags_feed_empty">No hashtags in this feed yet. Tap a hashtag in a post, then tap + at the top to add it.</string>
     <string name="tags_feed_about_title">Hashtags in the feed</string>
+    <string name="drafts_button">Drafts (%1$d of %2$d)</string>
+    <string name="drafts_title">Drafts (%1$d/%2$d)</string>
+    <string name="drafts_empty">No saved drafts.</string>
+    <string name="drafts_full">You can keep at most %1$d drafts. Delete one to save a new one.</string>
+    <string name="draft_save">Save as draft</string>
+    <string name="draft_update">Update draft</string>
+    <string name="draft_saved">The draft has been saved</string>
+    <string name="draft_delete">Delete draft</string>
+    <string name="draft_current">open</string>
+    <string name="draft_untitled">(empty)</string>
+    <string name="draft_leave_title">Save as draft?</string>
+    <string name="draft_leave_text">You can open the draft again later. Attachments are not saved.</string>
+    <string name="draft_keep_writing">Keep writing</string>
+    <string name="draft_discard">Discard</string>
 </resources>
