@@ -1,0 +1,1 @@
+- Kladder: lagre opptil tre kladder når du skriver et nytt innlegg, og få spørsmål om å lagre kladd når du går ut uten å publisere

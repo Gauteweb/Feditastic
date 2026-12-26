@@ -1,0 +1,1 @@
+- Drafts: save up to three drafts when writing a new post, and you are asked whether to save a draft when you leave without publishing
