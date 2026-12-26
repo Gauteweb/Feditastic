@@ -2,6 +2,7 @@ package app.pleromastisk.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.text.Html
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -588,6 +589,20 @@ private fun MoreMenu(s: Status, actions: StatusActions) {
                     Graph.toast(Graph.str(R.string.link_copied))
                 },
             )
+            val plain = remember(s.id, s.content, s.spoilerText) {
+                val body = Html.fromHtml(s.content, Html.FROM_HTML_MODE_LEGACY).toString().trim()
+                listOf(s.spoilerText.trim(), body).filter { it.isNotEmpty() }.joinToString("\n\n")
+            }
+            if (plain.isNotEmpty()) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_copy_text)) },
+                    onClick = {
+                        open = false
+                        clipboard.setText(AnnotatedString(plain))
+                        Graph.toast(Graph.str(R.string.text_copied))
+                    },
+                )
+            }
             if (actions.myId != null && actions.myId == s.account.id && actions.canEdit) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_edit)) },

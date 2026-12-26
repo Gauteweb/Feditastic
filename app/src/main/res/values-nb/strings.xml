@@ -210,6 +210,8 @@
     <string name="action_copy_link">Kopier lenke</string>
     <string name="action_delete">Slett</string>
     <string name="link_copied">Lenken er kopiert</string>
+    <string name="action_copy_text">Kopier tekst</string>
+    <string name="text_copied">Teksten er kopiert</string>
     <string name="action_pin">Fremhev på profilen</string>
     <string name="action_unpin">Fjern fremheving</string>
     <string name="pinned">Innlegget er fremhevet på profilen</string>

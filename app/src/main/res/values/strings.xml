@@ -210,6 +210,8 @@
     <string name="action_copy_link">Copy link</string>
     <string name="action_delete">Delete</string>
     <string name="link_copied">Link copied</string>
+    <string name="action_copy_text">Copy text</string>
+    <string name="text_copied">Text copied</string>
     <string name="action_pin">Pin to profile</string>
     <string name="action_unpin">Unpin from profile</string>
     <string name="pinned">The post is pinned to your profile</string>
