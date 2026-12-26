@@ -147,7 +147,11 @@ private const val LOCAL_FEED = "__local__"
 private const val FEDERATED_FEED = "__federated__"
 /** Den samlede emneknagg-feeden (emneknaggene brukeren har lagt til med +). */
 private const val TAGS_FEED = "__tags__"
+/** «Bilder og video» i Hjem (ikke Pixelfed): hjemmetidslinjen med fokus på bilder og video. */
+private const val MEDIA_FEED = "__media__"
 private const val MEDIA = "media"
+/** Emneknagg-fanen i bunnmenyen (ikke Pixelfed; der er emneknaggene et valg i «Bilder»). */
+private const val TAGS = "tags"
 private const val DISCOVER = "discover"
 private const val NOTIFICATIONS = "notifications"
 private const val SEARCH = "search"
@@ -185,13 +189,16 @@ object PendingNotifications {
     val requested = MutableStateFlow<String?>(null)
 }
 
-private val TopLevel = setOf(HOME, MEDIA, DISCOVER, NOTIFICATIONS, SEARCH, PROFILE)
+private val TopLevel = setOf(HOME, MEDIA, TAGS, DISCOVER, NOTIFICATIONS, SEARCH, PROFILE)
 
 /** Fanene i bunnmenyen, i samme rekkefølge som knappene (brukes ved sveiping). */
-private val TabOrder = listOf(HOME, MEDIA, DISCOVER, NOTIFICATIONS, SEARCH, PROFILE)
+private val TabOrder = listOf(HOME, MEDIA, TAGS, DISCOVER, NOTIFICATIONS, SEARCH, PROFILE)
 
-/** Pixelfed handler om bilder: der er «Bilder» startsiden, «Hjem» vises ikke, og «Discover» (trender) er med. */
-private fun tabsFor(pixelfed: Boolean) = if (pixelfed) TabOrder - HOME else TabOrder - DISCOVER
+/**
+ * Pixelfed handler om bilder: der er «Bilder» startsiden, «Hjem» vises ikke, og «Discover» (trender) er med.
+ * Ellers har «Emneknagger» egen fane, og «Bilder og video» er et valg i «Hjem».
+ */
+private fun tabsFor(pixelfed: Boolean) = if (pixelfed) TabOrder - HOME - TAGS else TabOrder - MEDIA - DISCOVER
 
 /**
  * Sveip til venstre/høyre på en fane bytter til neste/forrige fane i bunnmenyen.
@@ -431,6 +438,8 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                             // Pixelfed har ikke lister (svarer alltid med en tom liste)
                             lists = lists,
                             showLists = !state.isPixelfed,
+                            // Ikke Pixelfed: «Bilder og video» i stedet for «Emneknagger» (som har egen fane)
+                            mediaInsteadOfTags = !state.isPixelfed,
                             selectedId = feedId,
                             onOpen = { listsVm.refresh() },
                             onSelect = { if (route == MEDIA) mediaListId = it else selectedListId = it },
@@ -471,19 +480,19 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                                 Icon(Icons.AutoMirrored.Filled.Chat, stringResource(R.string.chat_button), tint = PT.TopBarText)
                             }
                         }
-                        if (route == MEDIA) {
+                        if (route == MEDIA || (route == HOME && feedId == MEDIA_FEED)) {
                             IconButton(onClick = { showMediaInfo = true }) {
                                 Icon(Icons.Filled.Info, stringResource(R.string.media_info_button), tint = PT.TopBarText)
                             }
                         }
                         // Emneknagg-feeden: «Om» viser emneknaggene i den
-                        if ((route == HOME || route == MEDIA) && feedId == TAGS_FEED) {
+                        if (route == TAGS || ((route == HOME || route == MEDIA) && feedId == TAGS_FEED)) {
                             TextButton(onClick = { showFeedTags = true }) {
                                 Text(stringResource(R.string.instance_about_button), color = PT.TopBarText)
                             }
                         }
                         // En egen liste (ikke hjem, lokal, føderert eller emneknagger), i «Hjem» og «Bilder»: «Om» viser brukerne i listen
-                        if ((route == HOME || route == MEDIA) && feedId != null && feedId != LOCAL_FEED && feedId != FEDERATED_FEED && feedId != TAGS_FEED) {
+                        if ((route == HOME || route == MEDIA) && feedId != null && feedId != LOCAL_FEED && feedId != FEDERATED_FEED && feedId != TAGS_FEED && feedId != MEDIA_FEED) {
                             TextButton(onClick = { showListMembers = feedId }) {
                                 Text(stringResource(R.string.instance_about_button), color = PT.TopBarText)
                             }
@@ -538,6 +547,18 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
         ) {
             composable(HOME) {
                 val listId = selectedListId
+                if (listId == MEDIA_FEED) {
+                    // «Bilder og video»: hjemmetidslinjen, men bare innlegg med bilder/video, bildet først
+                    val vm: MediaFeedViewModel = viewModel(
+                        key = "media_$HOME",
+                        factory = viewModelFactory {
+                            initializer { MediaFeedViewModel { maxId -> Graph.api.timeline(TimelineKind.HOME, maxId) } }
+                        },
+                    )
+                    StatusFeed(vm, actionsFor(vm), header = { updateBanner() }, emptyText = R.string.empty_media) { s, a ->
+                        MediaPostCard(s, a)
+                    }
+                } else {
                 val vm: PagedStatusViewModel = when (listId) {
                     null -> viewModel<TimelineViewModel>(
                         key = "tl_$HOME",
@@ -567,6 +588,19 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                 StatusFeed(
                     vm, actionsFor(vm), header = { updateBanner() },
                     emptyText = if (listId == TAGS_FEED && feedTags.isEmpty()) R.string.tags_feed_empty else R.string.empty_timeline,
+                )
+                }
+            }
+            composable(TAGS) {
+                // Emneknagg-feeden som egen fane; ny ViewModel når emneknaggene endres
+                val tags = feedTags
+                val vm: TagsFeedViewModel = viewModel(
+                    key = "tags_" + tags.joinToString(","),
+                    factory = viewModelFactory { initializer { TagsFeedViewModel(tags) } },
+                )
+                StatusFeed(
+                    vm, actionsFor(vm),
+                    emptyText = if (tags.isEmpty()) R.string.tags_feed_empty else R.string.empty_timeline,
                 )
             }
             composable(MEDIA) {
@@ -749,6 +783,7 @@ private fun feedTitle(feedId: String, lists: List<MastoList>): String? = when (f
     LOCAL_FEED -> stringResource(R.string.menu_local_feed)
     FEDERATED_FEED -> stringResource(R.string.title_federated)
     TAGS_FEED -> stringResource(R.string.menu_tags_feed)
+    MEDIA_FEED -> stringResource(R.string.title_media)
     else -> lists.firstOrNull { it.id == feedId }?.title
 }
 
@@ -757,6 +792,7 @@ private fun titleFor(route: String?): String = stringResource(
     when {
         route == HOME -> R.string.title_home
         route == MEDIA -> R.string.title_media
+        route == TAGS -> R.string.menu_tags_feed
         route == DISCOVER -> R.string.title_discover
         route == NOTIFICATIONS -> R.string.title_notifications
         route == SEARCH -> R.string.title_search
@@ -798,7 +834,7 @@ private fun PTopBar(
     }
 }
 
-/** Bunnlinje: Hjem · Bilder · Varsler · Søk · [Skriv] · Profil (langt trykk: bytt bruker) */
+/** Bunnlinje: Hjem · Emneknagger (Pixelfed: Bilder · Discover) · Varsler · Søk · [Skriv] · Profil (langt trykk: bytt bruker) */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PBottomBar(
@@ -845,9 +881,10 @@ private fun PBottomBar(
         ) {
             if (!pixelfed) {
                 NavItem(Icons.Filled.Home, R.string.nav_home, route == HOME, peek == R.string.nav_home, { showLabel(R.string.nav_home) }) { tap(HOME) }
+                NavItem(Icons.Filled.Tag, R.string.menu_tags_feed, route == TAGS, peek == R.string.menu_tags_feed, { showLabel(R.string.menu_tags_feed) }) { tap(TAGS) }
             }
-            NavItem(Icons.Filled.Image, R.string.nav_media, route == MEDIA, peek == R.string.nav_media, { showLabel(R.string.nav_media) }) { tap(MEDIA) }
             if (pixelfed) {
+                NavItem(Icons.Filled.Image, R.string.nav_media, route == MEDIA, peek == R.string.nav_media, { showLabel(R.string.nav_media) }) { tap(MEDIA) }
                 NavItem(Icons.Filled.Explore, R.string.nav_discover, route == DISCOVER, peek == R.string.nav_discover, { showLabel(R.string.nav_discover) }) { tap(DISCOVER) }
             }
             NavItem(Icons.Filled.Notifications, R.string.nav_notifications, route == NOTIFICATIONS, peek == R.string.nav_notifications, { showLabel(R.string.nav_notifications) }) {
@@ -946,6 +983,8 @@ private fun ListMenuTitle(
     title: String,
     lists: List<MastoList>,
     showLists: Boolean,
+    /** Vis «Bilder og video» ([MEDIA_FEED]) i stedet for «Emneknagger» ([TAGS_FEED]). */
+    mediaInsteadOfTags: Boolean,
     selectedId: String?,
     onOpen: () -> Unit,
     onSelect: (String?) -> Unit,
@@ -998,16 +1037,19 @@ private fun ListMenuTitle(
                 leadingIcon = { Icon(Icons.Filled.Public, null, tint = PT.Link) },
                 onClick = { open = false; onSelect(FEDERATED_FEED) },
             )
+            val (extraId, extraLabel, extraIcon) =
+                if (mediaInsteadOfTags) Triple(MEDIA_FEED, R.string.title_media, Icons.Filled.Image)
+                else Triple(TAGS_FEED, R.string.menu_tags_feed, Icons.Filled.Tag)
             DropdownMenuItem(
                 text = {
                     Text(
-                        stringResource(R.string.menu_tags_feed),
-                        color = if (selectedId == TAGS_FEED) PT.TopBarText else PT.FgText,
-                        fontWeight = if (selectedId == TAGS_FEED) FontWeight.Bold else FontWeight.Normal,
+                        stringResource(extraLabel),
+                        color = if (selectedId == extraId) PT.TopBarText else PT.FgText,
+                        fontWeight = if (selectedId == extraId) FontWeight.Bold else FontWeight.Normal,
                     )
                 },
-                leadingIcon = { Icon(Icons.Filled.Tag, null, tint = PT.Link) },
-                onClick = { open = false; onSelect(TAGS_FEED) },
+                leadingIcon = { Icon(extraIcon, null, tint = PT.Link) },
+                onClick = { open = false; onSelect(extraId) },
             )
             if (!showLists) return@DropdownMenu
             HorizontalDivider(color = PT.Border.copy(alpha = 0.5f))
