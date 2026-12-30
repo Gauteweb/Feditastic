@@ -70,7 +70,7 @@ import java.util.Calendar
  * Valgene lagres med en gang.
  */
 @Composable
-fun SettingsScreen(account: SavedAccount) {
+fun SettingsScreen(account: SavedAccount, onOpenMuted: () -> Unit, onOpenBlocked: () -> Unit) {
     val context = LocalContext.current
     var digestOn by remember { mutableStateOf(NotificationDigest.isEnabled(context)) }
     var diaryOn by remember { mutableStateOf(account.diaryOn) }
@@ -188,6 +188,12 @@ fun SettingsScreen(account: SavedAccount) {
                     description = stringResource(R.string.settings_cw_media_desc),
                     checked = PT.showSensitive,
                 ) { PT.showSensitive = it; Graph.store.showSensitive = it }
+            }
+        }
+        Panel {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ValueRow(stringResource(R.string.muted_title), "›", onOpenMuted)
+                ValueRow(stringResource(R.string.blocked_title), "›", onOpenBlocked)
             }
         }
         Panel {

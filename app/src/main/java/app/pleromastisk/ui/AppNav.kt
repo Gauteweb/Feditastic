@@ -1,5 +1,7 @@
 package app.pleromastisk.ui
 
+import app.pleromastisk.vm.HiddenAccountsViewModel
+import app.pleromastisk.vm.SavedPostsViewModel
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Notifications
@@ -158,6 +161,11 @@ private const val SEARCH = "search"
 private const val PROFILE = "profile"
 private const val INSTANCE_ABOUT = "instance_about"
 private const val SETTINGS = "settings"
+private const val HELP = "help"
+private const val MUTED = "muted"
+private const val BOOKMARKS = "bookmarks"
+private const val FAVOURITES = "favourites"
+private const val BLOCKED = "blocked"
 private const val CHAT = "chat"
 private const val COMPOSE_BASE = "compose"
 private const val EDIT_PROFILE = "edit_profile"
@@ -479,7 +487,8 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                             TextButton(onClick = { nav.navigate(INSTANCE_ABOUT) }) {
                                 Text(stringResource(R.string.instance_about_button), color = PT.TopBarText)
                             }
-                        } else if (route == HOME) {
+                        } else if (route == HOME && feedId == null) {
+                            // Bare på selve «Hjem», ikke på de andre feedene i menyen
                             IconButton(onClick = { nav.navigate(CHAT) }) {
                                 Icon(Icons.AutoMirrored.Filled.Chat, stringResource(R.string.chat_button), tint = PT.TopBarText)
                             }
@@ -499,6 +508,13 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                         if ((route == HOME || route == MEDIA) && feedId != null && feedId != LOCAL_FEED && feedId != FEDERATED_FEED && feedId != TAGS_FEED && feedId != MEDIA_FEED) {
                             TextButton(onClick = { showListMembers = feedId }) {
                                 Text(stringResource(R.string.instance_about_button), color = PT.TopBarText)
+                            }
+                        }
+                        // Hjelp, ytterst til høyre på startsiden («Bilder» på Pixelfed, som ikke har «Hjem»), men ikke
+                        // på de andre feedene i menyen
+                        if (feedId == null && route == (if (state.isPixelfed) MEDIA else HOME)) {
+                            IconButton(onClick = { nav.navigate(HELP) { launchSingleTop = true } }) {
+                                Icon(Icons.AutoMirrored.Filled.Help, stringResource(R.string.help_title), tint = PT.TopBarText)
                             }
                         }
                         if (route == CHAT) {
@@ -687,6 +703,8 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                         onLogout = { auth.logout() },
                         onSwitchAccount = { showSwitcher = true },
                         onEditProfile = { nav.navigate(EDIT_PROFILE) },
+                        onOpenBookmarks = { nav.navigate(BOOKMARKS) },
+                        onOpenFavourites = { nav.navigate(FAVOURITES) },
                     )
                 }
             }
@@ -698,7 +716,37 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     onOpenTag = { nav.navigate("tag/${Uri.encode(it)}") },
                 )
             }
-            composable(SETTINGS) { Graph.store.active?.let { SettingsScreen(it) } }
+            composable(SETTINGS) {
+                Graph.store.active?.let { account ->
+                    SettingsScreen(account, onOpenMuted = { nav.navigate(MUTED) }, onOpenBlocked = { nav.navigate(BLOCKED) })
+                }
+            }
+            listOf(BOOKMARKS, FAVOURITES).forEach { page ->
+                composable(page) {
+                    val vm: SavedPostsViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer {
+                                SavedPostsViewModel { next ->
+                                    if (page == BOOKMARKS) Graph.api.bookmarks(next) else Graph.api.favourites(next)
+                                }
+                            }
+                        },
+                    )
+                    StatusFeed(
+                        vm, actionsFor(vm),
+                        emptyText = if (page == BOOKMARKS) R.string.bookmarks_empty else R.string.favourites_empty,
+                    ) { s, a -> if (state.isPixelfed) MediaPostCard(s, a) else StatusCard(s, a) }
+                }
+            }
+            listOf(MUTED, BLOCKED).forEach { page ->
+                composable(page) {
+                    val vm: HiddenAccountsViewModel = viewModel(
+                        factory = viewModelFactory { initializer { HiddenAccountsViewModel(blocks = page == BLOCKED) } },
+                    )
+                    HiddenAccountsScreen(vm, onOpenProfile = { nav.navigate("account/${it.id}") })
+                }
+            }
+            composable(HELP) { HelpScreen(state.isPixelfed) }
             composable(INSTANCE_ABOUT) { InstanceAboutScreen(state.isPleroma) }
             composable(CHAT) { ChatScreen(chat) }
             composable("tag/{tag}", arguments = listOf(navArgument("tag") { type = NavType.StringType })) { e ->
@@ -727,6 +775,8 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     onLogout = { auth.logout() },
                     onSwitchAccount = { showSwitcher = true },
                     onEditProfile = { nav.navigate(EDIT_PROFILE) },
+                    onOpenBookmarks = { nav.navigate(BOOKMARKS) },
+                    onOpenFavourites = { nav.navigate(FAVOURITES) },
                 )
             }
             composable(EDIT_PROFILE) {
@@ -805,6 +855,11 @@ private fun titleFor(route: String?): String = stringResource(
         route == SEARCH -> R.string.title_search
         route == PROFILE -> R.string.title_profile
         route == SETTINGS -> R.string.settings_title
+        route == HELP -> R.string.help_title
+        route == BOOKMARKS -> R.string.bookmarks_title
+        route == FAVOURITES -> R.string.favourites_title
+        route == MUTED -> R.string.muted_title
+        route == BLOCKED -> R.string.blocked_title
         route == INSTANCE_ABOUT -> R.string.instance_about_title
         route == CHAT -> R.string.title_chat
         route?.startsWith("thread") == true -> R.string.title_thread

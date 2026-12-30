@@ -64,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -153,8 +154,10 @@ fun ComposeScreen(
     val focus = remember { FocusRequester() }
     val editing = editId != null
 
+    /** Innlegget det svares på. Endres når man åpner en kladd, som kan være et svar på noe annet eller et nytt innlegg. */
+    var replyTarget by rememberSaveable { mutableStateOf(replyId) }
     val diaryTag = remember { Graph.store.active?.diaryTag?.takeIf { diary && it.isNotBlank() } }
-    var text by remember { 
+    var text by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(
             // Emneknaggen står under teksten, med markøren øverst
             if (diary) TextFieldValue(diaryTag?.let { "\n\n#$it" }.orEmpty(), TextRange(0))
@@ -180,8 +183,8 @@ fun ComposeScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val attachments = remember { mutableStateListOf<Attachment>() }
 
-    // Kladder: bare for nye innlegg (ikke svar eller redigering)
-    val draftsAllowed = !editing && replyId == null
+    // Kladder: for nye innlegg og svar (ikke redigering)
+    val draftsAllowed = !editing
     val drafts = remember { mutableStateListOf<Draft>().apply { if (draftsAllowed) addAll(Graph.store.drafts) } }
     /** Kladden som er åpen nå (lagres den igjen, erstattes den). */
     var draftId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -189,6 +192,8 @@ fun ComposeScreen(
     var savedSnapshot by rememberSaveable { mutableStateOf<String?>(null) }
     var draftsOpen by remember { mutableStateOf(false) }
     var askSaveOnLeave by remember { mutableStateOf(false) }
+    /** Kladden som skal åpnes når man har svart på om det man skrev skal lagres. */
+    var openNext by remember { mutableStateOf<Draft?>(null) }
 
     val markdownSupported = "text/markdown" in postFormats
     val length = text.text.codePointCount(0, text.text.length)
@@ -196,19 +201,20 @@ fun ComposeScreen(
     val uploading = attachments.any { it.id == null }
     // Pixelfed avviser nye innlegg uten bilde eller video («Empty statuses are not allowed»); svar kan være bare tekst
     val pixelfed = Graph.store.isPixelfed
-    val needsMedia = pixelfed && replyId == null && !editing && attachments.isEmpty()
+    val needsMedia = pixelfed && replyTarget == null && !editing && attachments.isEmpty()
     val canSend = !sending && !loadingEdit && !over && !uploading && altSaving == 0 && !needsMedia &&
         (text.text.isNotBlank() || attachments.isNotEmpty())
 
     fun currentDraft(id: String) = Draft(
         id = id, text = text.text, cw = cw, cwOn = cwOn, visibility = visibility,
         markdown = markdown, language = language, savedAt = System.currentTimeMillis(),
+        replyToId = replyTarget,
     )
 
     fun snapshot() = listOf(text.text, cw, cwOn, visibility, markdown, language).joinToString("\u0000")
 
-    // Et urørt dagboknotat (bare emneknaggen) er ikke noe å lagre som kladd
-    val untouched = remember { if (diary) snapshot() else null }
+    // Et urørt dagboknotat (bare emneknaggen) eller svar (bare omtalene) er ikke noe å lagre som kladd
+    val untouched = rememberSaveable { if (diary || replyId != null) snapshot() else "" }
     val hasContent = text.text.isNotBlank() || (cwOn && cw.isNotBlank())
     val unsaved = draftsAllowed && hasContent && snapshot() != savedSnapshot && snapshot() != untouched
     val draftsFull = drafts.size >= SessionStore.MAX_DRAFTS && drafts.none { it.id == draftId }
@@ -239,6 +245,7 @@ fun ComposeScreen(
         visibility = if (pixelfed && d.visibility == "direct") "public" else d.visibility
         markdown = d.markdown && markdownSupported
         language = d.language ?: language
+        replyTarget = d.replyToId
         draftId = d.id
         savedSnapshot = snapshot()
         runCatching { focus.requestFocus() }
@@ -251,6 +258,25 @@ fun ComposeScreen(
             savedSnapshot = null
         }
         refreshDrafts()
+    }
+
+    // Svarer man på et innlegg man har en kladd til, fortsetter man på den
+    var draftChecked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (draftChecked) return@LaunchedEffect
+        draftChecked = true
+        if (replyId == null) return@LaunchedEffect
+        drafts.firstOrNull { it.replyToId == replyId }?.let {
+            openDraft(it)
+            Graph.toast(Graph.str(R.string.draft_continued))
+        }
+    }
+
+    /** Går videre etter spørsmålet om å lagre: til kladden som skulle åpnes, eller ut av skjermen. */
+    fun proceed() {
+        val next = openNext
+        openNext = null
+        if (next != null) openDraft(next) else onClose()
     }
 
     /** Avbryt / tilbake: spør om å lagre som kladd hvis noe er skrevet og ikke lagret. */
@@ -406,7 +432,7 @@ fun ComposeScreen(
                         text = text.text,
                         visibility = visibility,
                         spoiler = if (cwOn) cw else null,
-                        replyTo = replyId,
+                        replyTo = replyTarget,
                         mediaIds = mediaIds,
                         contentType = contentType,
                         language = language,
@@ -438,7 +464,15 @@ fun ComposeScreen(
             canSave = hasContent && !draftsFull,
             full = draftsFull,
             onSave = { saveDraft() },
-            onOpen = { d -> draftsOpen = false; openDraft(d) },
+            onOpen = { d ->
+                draftsOpen = false
+                when {
+                    !unsaved -> openDraft(d)
+                    // Kladden er åpen allerede, med endringer som ikke er lagret: behold dem
+                    d.id == draftId -> Unit
+                    else -> { openNext = d; askSaveOnLeave = true }
+                }
+            },
             onDelete = ::deleteDraft,
             onDismiss = { draftsOpen = false },
         )
@@ -446,7 +480,7 @@ fun ComposeScreen(
 
     if (askSaveOnLeave) {
         AlertDialog(
-            onDismissRequest = { askSaveOnLeave = false },
+            onDismissRequest = { askSaveOnLeave = false; openNext = null },
             modifier = Modifier.border(1.dp, PT.Border),
             containerColor = PT.Fg,
             title = {
@@ -463,16 +497,16 @@ fun ComposeScreen(
                 if (!draftsFull) {
                     TextButton(onClick = {
                         askSaveOnLeave = false
-                        if (saveDraft()) onClose()
+                        if (saveDraft()) proceed() else openNext = null
                     }) { Text(stringResource(R.string.draft_save), color = PT.Link) }
                 }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { askSaveOnLeave = false }) {
+                    TextButton(onClick = { askSaveOnLeave = false; openNext = null }) {
                         Text(stringResource(R.string.draft_keep_writing), color = PT.Link)
                     }
-                    TextButton(onClick = { askSaveOnLeave = false; onClose() }) {
+                    TextButton(onClick = { askSaveOnLeave = false; proceed() }) {
                         Text(stringResource(R.string.draft_discard), color = PT.Orange)
                     }
                 }
@@ -489,15 +523,28 @@ fun ComposeScreen(
         )
     }
 
+    // Svar: dialogen kan dras ned så innlegget man svarer på vises over den
+    val peek = rememberReplyPeekState()
+
     Column(Modifier.fillMaxSize().imePadding()) {
+        Box(Modifier.fillMaxWidth().background(PT.TopBar).statusBarsPadding())
+        replyTarget?.let { ReplyPeek(it, peek) }
+
         // Topp: tittel
-        Column(Modifier.fillMaxWidth().background(PT.TopBar).statusBarsPadding()) {
+        Column(
+            Modifier.fillMaxWidth().background(PT.TopBar)
+                .then(if (replyTarget != null) Modifier.replyPeekHandle(peek) else Modifier),
+        ) {
+            if (replyTarget != null) {
+                if (peek.fraction > 0f) HorizontalDivider(color = PT.Border)
+                ReplyPeekGrip()
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(
                         when {
                             editing -> R.string.compose_edit_title
-                            replyId != null -> R.string.compose_reply_title
+                            replyTarget != null -> R.string.compose_reply_title
                             else -> R.string.compose_title
                         },
                     ),
@@ -533,6 +580,7 @@ fun ComposeScreen(
             Column(
                 Modifier
                     .weight(1f)
+                    .then(if (replyTarget != null) Modifier.nestedScroll(peek.nestedScroll) else Modifier)
                     .verticalScroll(rememberScrollState())
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -811,7 +859,7 @@ private fun DraftsDialog(
                                 color = PT.FgText, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                DateUtils.formatDateTime(
+                                (if (d.replyToId != null) stringResource(R.string.draft_reply) + " · " else "") + DateUtils.formatDateTime(
                                     context, d.savedAt,
                                     DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
                                 ) + if (current) " · " + stringResource(R.string.draft_current) else "",

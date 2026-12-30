@@ -56,7 +56,7 @@ data class SavedAccount(
         }
 }
 
-/** En lagret kladd til et nytt innlegg (bare tekst og valg – vedlegg lagres ikke). */
+/** En lagret kladd til et nytt innlegg eller et svar (bare tekst og valg – vedlegg lagres ikke). */
 @Serializable
 data class Draft(
     val id: String,
@@ -68,6 +68,8 @@ data class Draft(
     val language: String? = null,
     /** Når kladden sist ble lagret (millisekunder). */
     val savedAt: Long = 0,
+    /** Innlegget kladden er et svar på, eller null for et nytt innlegg. */
+    val replyToId: String? = null,
 )
 
 /**

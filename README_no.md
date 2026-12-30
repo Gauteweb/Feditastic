@@ -29,8 +29,13 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
 
 **Skrive og samhandle**
 - Svar, del, favoritt, bokmerke, kopier lenke og slett eller rediger egne innlegg.
+  Dra svardialogen ned for å se teksten i innlegget du svarer på.
 - Synlighet, innholdsvarsel, opptil 4 bilder med alt-tekst, Markdown, emoji-velger og språkvalg (nn, nb, en).
 - Tegngrensen hentes fra instansen (5000 hvis den ikke oppgir noe).
+- Finn igjen bokmerkene og favorittene dine fra profilsiden.
+- Godta eller avslå følgeforespørsler øverst i varslene.
+- Lagre opptil tre kladder, både av nye innlegg og svar.
+- Demp, blokker og rapporter brukere fra ⋮ under et innlegg eller på profilen. Dempede og blokkerte ligger i innstillingene.
 - Legg brukere til i lister fra profilen deres.
 - Del tekst, lenker, bilder og video fra andre apper: Feditastic dukker opp når du trykker Del, og åpner et nytt innlegg.
 
@@ -52,6 +57,7 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
 - Tannhjulet på «Profil» åpner innstillingene: velg tema, bakgrunn og skriftstørrelse, slå timesoppsummeringen av varsler av eller på, og få en daglig
   dagbokpåminnelse på et valgfritt tidspunkt hvis du ikke har skrevet et nytt innlegg det siste døgnet.
   Dagboknotater kan ha egen synlighet og en fast emneknagg. Tekst bak innholdsvarsler og sensitive bilder/videoer kan vises med en gang.
+- ? øverst til høyre på «Hjem» («Bilder» på Pixelfed) åpner en hjelpeside som kort forklarer hver fane.
 - ⓘ på «Profil» viser informasjon om appen og lenke til kildekoden.
 - Versjonen fra GitHub viser «Oppdatering tilgjengelig» øverst på «Hjem» når det finnes en nyere utgivelse (sjekkes ved oppstart og høyst én gang i døgnet).
 

@@ -241,6 +241,9 @@
     <!-- Skriv innlegg -->
     <string name="compose_title">Nytt innlegg</string>
     <string name="compose_reply_title">Svar på innlegg</string>
+    <string name="reply_peek_show">Vis innlegget du svarer på</string>
+    <string name="reply_peek_hide">Skjul innlegget du svarer på</string>
+    <string name="reply_peek_no_text">Innlegget har ingen tekst</string>
     <string name="compose_hint">Hva tenker du på?</string>
     <string name="compose_cw_label">Innholdsvarsel</string>
     <string name="compose_publish">Publiser</string>
@@ -354,6 +357,8 @@
     <string name="draft_leave_text">Du kan åpne kladden igjen senere. Vedlegg blir ikke lagret.</string>
     <string name="draft_keep_writing">Skriv videre</string>
     <string name="draft_discard">Forkast</string>
+    <string name="draft_continued">Fortsetter på kladden din</string>
+    <string name="draft_reply">Svar</string>
 
     <!-- Innstillinger og dagbok -->
     <string name="settings_title">Innstillinger</string>
@@ -374,4 +379,77 @@
     <string name="settings_cw_media">Vis sensitive bilder og videoer</string>
     <string name="settings_cw_media_desc">Vises uten at du må trykke først. Er teksten i innlegget skjult bak et innholdsvarsel, er bildene også det. Gjelder alle brukere.</string>
     <string name="diary_text_tag">Du har ikke skrevet noe med #%1$s det siste døgnet. Trykk for å skrive et dagboknotat.</string>
+
+    <!-- Hjelp (pf = Pixelfed) -->
+    <string name="help_title">Hjelp</string>
+    <string name="help_intro">Feditastic er en app for Fediverset: mange selvstendige tjenere (instanser) som snakker sammen, så du kan følge og svare folk på tvers av dem. Her er en kort oversikt over hva du finner i hver fane.</string>
+    <string name="help_pf_intro">Du er logget inn på en Pixelfed-instans. Pixelfed handler om bilder og video, og er en del av Fediverset: mange selvstendige tjenere (instanser) som snakker sammen. Fanene er derfor litt annerledes enn for andre brukere i appen. Her er en kort oversikt.</string>
+    <string name="help_home">Innlegg fra dem du følger. Trykk på «Hjem ▾» øverst for å bytte til:\n• Lokal feed: offentlige innlegg fra din egen instans. «Om» øverst viser informasjon om instansen.\n• Fødererte innlegg: offentlige innlegg fra hele nettverket instansen din kjenner til.\n• Bilder og video: bare innlegg med bilder eller video, med bildet først.\n• Mine lister: innlegg fra brukerne i en liste. Legg noen til med «Lister» på profilen deres.</string>
+    <string name="help_tags">En samlet feed med emneknaggene du har valgt. Trykk på en emneknagg i et innlegg eller i søket, og så på + øverst for å legge den til. «Om» øverst viser emneknaggene i feeden, og der kan du også fjerne dem.</string>
+    <string name="help_notifications">Svar, nevnelser, delinger, favorittmarkeringer og nye følgere. Velg «Svar» for å se bare svar og nevnelser. Godkjenner du følgere selv, vises forespørslene øverst, der du kan godta eller avslå dem.</string>
+    <string name="help_search">Skriv @navn for å finne brukere, eller #emne for å finne emneknagger. Appen søker ikke i teksten i innlegg. De siste søkene dine ligger under søkefeltet.</string>
+    <string name="help_compose">Skriv et nytt innlegg. Du kan legge ved opptil fire bilder eller videoer med alt-tekst, sette innholdsvarsel, sette inn emojier og velge språk og synlighet. Markdown kan brukes hvis instansen støtter det. Du kan lagre opptil tre kladder, både av innlegg og svar, men vedlegg blir ikke med i kladden.</string>
+    <string name="help_profile">Profilen og innleggene dine. Velg mellom «Alle innlegg» og «Kun media». Her finner du bokmerkene og favorittene dine, og du kan redigere profilen, bytte eller legge til bruker og logge ut. Trykk på ⋮ under et av dine egne innlegg for å fremheve det på profilen. Info-ikonet øverst forteller om appen, og tannhjulet åpner innstillingene.</string>
+    <string name="help_posts_title">Innlegg</string>
+    <string name="help_posts">Trykk på et innlegg for å se hele tråden. Under innlegget kan du svare, dele, favorittmarkere og bokmerke. Hold inne Del eller Favoritt for å se hvem som har gjort det. ⋮ har flere valg, blant annet å kopiere teksten, slette dine egne innlegg, og dempe, blokkere eller rapportere andre.\n\nNår du svarer, kan du dra svardialogen ned for å se innlegget du svarer på. Trykk på et bilde for å se det i fullskjerm.</string>
+    <string name="help_chat">Chat-ikonet øverst på «Hjem» åpner Matrix, en egen chattetjeneste. Der trenger du en egen Matrix-bruker.</string>
+    <string name="help_settings">Tannhjulet på «Profil». Slå timesoppsummeringen av varsler av eller på, få en daglig dagbokpåminnelse, velg hvordan innholdsvarsler og sensitive bilder vises, se dempede og blokkerte brukere, og velg tema, bakgrunnsbilde og tekststørrelse.</string>
+    <string name="help_tips_title">Tips</string>
+    <string name="help_tips">• Sveip sidelengs for å bytte fane.\n• Dobbelttrykk på en fane for å oppdatere, eller på toppfeltet for å gå til toppen.\n• Hold inne et ikon i bunnmenyen for å se hva det heter.\n• Hold inne Profil for å bytte bruker.\n• Bruk Del i en annen app for å lage et innlegg i Feditastic.</string>
+    <string name="help_pf_media">Startsiden din: bilder og video fra dem du følger. Trykk på «Bilder og video ▾» øverst for å bytte til:\n• Lokal feed: offentlige innlegg fra din egen instans. «Om» øverst viser informasjon om instansen.\n• Fødererte innlegg: offentlige innlegg fra andre instanser også.\n• Emneknagger: en samlet feed med emneknaggene du har valgt. Trykk på en emneknagg i et innlegg eller i søket, og så på + øverst for å legge den til.\n\nHar et innlegg flere bilder, blar du sidelengs i dem.</string>
+    <string name="help_pf_discover">Populære innlegg på instansen. Velg mellom i dag, den siste måneden og det siste året.</string>
+    <string name="help_pf_compose">Lag et nytt innlegg. Pixelfed krever minst ett bilde eller én video, og du kan legge ved opptil fire. Trykk på et bilde for å gi det alt-tekst. Du kan også sette innholdsvarsel og velge språk og synlighet, men Pixelfed har ikke synligheten «Direkte». Svar kan være bare tekst. Du kan lagre opptil tre kladder, både av innlegg og svar, men vedlegg blir ikke med i kladden.</string>
+    <string name="help_pf_profile">Profilen din og bildene du har lagt ut. Her finner du bokmerkene og favorittene dine, og du kan redigere profilen, bytte eller legge til bruker og logge ut. Info-ikonet øverst forteller om appen, og tannhjulet åpner innstillingene.</string>
+
+    <!-- Demp, blokker og rapporter -->
+    <string name="action_mute">Demp</string>
+    <string name="action_block">Blokker</string>
+    <string name="action_report">Rapporter</string>
+    <string name="mute_user">Demp %1$s</string>
+    <string name="block_user">Blokker %1$s</string>
+    <string name="unmute">Opphev demping</string>
+    <string name="unblock">Opphev blokkering</string>
+    <string name="mute_title">Dempe %1$s?</string>
+    <string name="mute_text">Du slipper å se innlegg og varsler fra denne brukeren. Brukeren får ikke vite det, og kan fortsatt følge deg. Du kan oppheve dette i innstillingene.</string>
+    <string name="block_title">Blokkere %1$s?</string>
+    <string name="block_text">Dere slutter å følge hverandre, og du slipper å se innlegg og varsler fra denne brukeren. Brukeren kan ikke følge deg eller svare deg. Du kan oppheve dette i innstillingene.</string>
+    <string name="report_title">Rapportere %1$s?</string>
+    <string name="report_text_post">Innlegget og brukeren rapporteres til dem som driver instansen din.</string>
+    <string name="report_text_user">Brukeren rapporteres til dem som driver instansen din.</string>
+    <string name="report_comment">Hva er galt? (valgfritt)</string>
+    <string name="report_forward">Send også rapporten til %1$s</string>
+    <string name="report_send">Send rapport</string>
+    <string name="report_spam">Spam</string>
+    <string name="report_scam">Svindel</string>
+    <string name="report_abusive">Trakassering eller hets</string>
+    <string name="report_sensitive">Sensitivt innhold</string>
+    <string name="report_violence">Vold</string>
+    <string name="report_underage">Mindreårig bruker</string>
+    <string name="report_impersonation">Utgir seg for å være en annen</string>
+    <string name="report_copyright">Brudd på opphavsrett</string>
+    <string name="report_terrorism">Terrorisme</string>
+    <string name="muted_toast">%1$s er dempet</string>
+    <string name="blocked_toast">%1$s er blokkert</string>
+    <string name="reported_toast">Rapporten er sendt</string>
+    <string name="muted_title">Dempede brukere</string>
+    <string name="blocked_title">Blokkerte brukere</string>
+    <string name="muted_empty">Du har ikke dempet noen.</string>
+    <string name="blocked_empty">Du har ikke blokkert noen.</string>
+    <string name="hidden_undo">Opphev</string>
+    <string name="profile_muted">Du har dempet denne brukeren</string>
+    <string name="profile_blocked">Du har blokkert denne brukeren</string>
+
+    <!-- Bokmerker og favoritter -->
+    <string name="bookmarks_title">Bokmerker</string>
+    <string name="favourites_title">Favoritter</string>
+    <string name="bookmarks_empty">Du har ingen bokmerker ennå. Trykk på bokmerkeikonet under et innlegg for å lagre det her.</string>
+    <string name="favourites_empty">Du har ikke favorittmarkert noen innlegg ennå. Trykk på stjernen under et innlegg for å legge det til her.</string>
+
+    <!-- Følgeforespørsler -->
+    <string name="requests_title">Følgeforespørsler (%1$d)</string>
+    <string name="request_accept">Godta</string>
+    <string name="request_reject">Avslå</string>
+    <string name="requests_show_all">Vis alle (%1$d)</string>
+    <string name="request_accepted">%1$s kan nå følge deg</string>
+    <string name="request_rejected">Forespørselen fra %1$s er avslått</string>
 </resources>

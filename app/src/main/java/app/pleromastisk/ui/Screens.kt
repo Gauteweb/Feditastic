@@ -1,5 +1,10 @@
 package app.pleromastisk.ui
 
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Star
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -59,6 +64,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -81,6 +87,7 @@ import app.pleromastisk.Graph
 import app.pleromastisk.R
 import app.pleromastisk.data.Account
 import app.pleromastisk.data.Notification
+import app.pleromastisk.data.Relationship
 import app.pleromastisk.data.Status
 import app.pleromastisk.relativeTime
 import app.pleromastisk.vm.AccountViewModel
@@ -338,6 +345,65 @@ private fun NotificationFilterBar(selected: NotificationFilter, onSelect: (Notif
     }
 }
 
+/** Hvor mange følgeforespørsler som vises før man trykker «Vis alle». */
+private const val RequestsShown = 3
+
+/** De som venter på å få følge meg, øverst i varsler. Trykk på en av dem åpner profilen. */
+@Composable
+private fun FollowRequests(
+    requests: List<Account>,
+    answering: Set<String>,
+    onOpenProfile: (Account) -> Unit,
+    onAnswer: (Account, Boolean) -> Unit,
+) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    Panel(borderColor = PT.TopBarText) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                stringResource(R.string.requests_title, requests.size),
+                color = PT.TopBarText, fontWeight = FontWeight.Bold,
+            )
+            (if (all) requests else requests.take(RequestsShown)).forEach { a ->
+                key(a.id) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onOpenProfile(a) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Avatar(a.avatar, 40)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                EmojiText(a.name, a.emojis, color = PT.Text, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(
+                                    "@" + a.acct, color = PT.Muted, maxLines = 1,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                        val busy = a.id in answering
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PButton(
+                                stringResource(R.string.request_accept), { onAnswer(a, true) },
+                                Modifier.weight(1f), enabled = !busy, filled = true,
+                            )
+                            PButton(
+                                stringResource(R.string.request_reject), { onAnswer(a, false) },
+                                Modifier.weight(1f), enabled = !busy,
+                            )
+                        }
+                    }
+                }
+            }
+            if (requests.size > RequestsShown) {
+                PButton(
+                    if (all) stringResource(R.string.read_less) else stringResource(R.string.requests_show_all, requests.size),
+                    { all = !all },
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
@@ -349,11 +415,17 @@ fun NotificationsScreen(
     val items by vm.items.collectAsStateWithLifecycle()
     val paging by vm.paging.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
+    val requests by vm.requests.collectAsStateWithLifecycle()
+    val answering by vm.answering.collectAsStateWithLifecycle()
+    val showRequests = requests.isNotEmpty() && filter == NotificationFilter.ALL
     val listState = rememberLazyListState()
     ScrollToTopOnRequest(listState)
-    RefreshOnRequest { vm.refresh() }
+    val refresh = { vm.refresh(); vm.loadRequests() }
+    RefreshOnRequest(refresh)
 
-    LaunchedEffect(vm) { vm.ensureLoaded() }
+    LaunchedEffect(vm) { vm.ensureLoaded(); vm.loadRequests() }
+    // Forespørslene kommer ofte etter varslene og legges over dem: hold toppen synlig hvis man er der
+    LaunchedEffect(showRequests) { if (showRequests && listState.firstVisibleItemIndex <= 1) listState.scrollToItem(0) }
     LaunchedEffect(filter) { listState.scrollToItem(0) }
     val nearEnd by remember {
         derivedStateOf {
@@ -368,7 +440,7 @@ fun NotificationsScreen(
         NotificationFilterBar(filter, onSelect = { vm.setFilter(it) })
         PullToRefreshBox(
             isRefreshing = paging.refreshing,
-            onRefresh = { vm.refresh() },
+            onRefresh = refresh,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             LazyColumn(
@@ -377,6 +449,11 @@ fun NotificationsScreen(
                 contentPadding = PaddingValues(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (showRequests) {
+                    item(key = "follow_requests") {
+                        FollowRequests(requests, answering, onOpenProfile, onAnswer = vm::answerRequest)
+                    }
+                }
                 if (paging.error != null && items.isEmpty()) {
                     item { ErrorPanel(paging.error ?: "", onRetry = { vm.refresh() }) }
                 } else if (items.isEmpty() && !paging.refreshing) {
@@ -495,6 +572,8 @@ fun AccountScreen(
     onLogout: () -> Unit,
     onSwitchAccount: () -> Unit,
     onEditProfile: () -> Unit,
+    onOpenBookmarks: () -> Unit,
+    onOpenFavourites: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val account by vm.account.collectAsStateWithLifecycle()
@@ -555,6 +634,18 @@ fun AccountScreen(
                                 PButton(stringResource(R.string.switch_account), onSwitchAccount, Modifier.weight(1f), compact = true)
                                 PButton(stringResource(R.string.logout), onLogout, Modifier.weight(1f), compact = true)
                             }
+                            Spacer(Modifier.height(6.dp))
+                            // Bare jeg kan se bokmerkene og favorittene mine
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                PButton(
+                                    stringResource(R.string.bookmarks_title), onOpenBookmarks, Modifier.weight(1f),
+                                    icon = Icons.Filled.Bookmark, compact = true,
+                                )
+                                PButton(
+                                    stringResource(R.string.favourites_title), onOpenFavourites, Modifier.weight(1f),
+                                    icon = Icons.Filled.Star, compact = true,
+                                )
+                            }
                         } else {
                             val r = relationship
                             val label = when {
@@ -564,11 +655,22 @@ fun AccountScreen(
                             }
                             var showLists by rememberSaveable { mutableStateOf(false) }
                             if (showLists) ListMembershipDialog(vm, onDismiss = { showLists = false })
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                PButton(
-                                    stringResource(label), { vm.toggleFollow() },
-                                    enabled = r != null, filled = r?.following != true && r?.requested != true,
+                            if (r?.blocking == true || r?.muting == true) {
+                                Text(
+                                    stringResource(if (r.blocking) R.string.profile_blocked else R.string.profile_muted),
+                                    color = PT.Orange, fontWeight = FontWeight.Bold,
                                 )
+                                Spacer(Modifier.height(8.dp))
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                if (r?.blocking == true) {
+                                    PButton(stringResource(R.string.unblock), { vm.unblock() })
+                                } else {
+                                    PButton(
+                                        stringResource(label), { vm.toggleFollow() },
+                                        enabled = r != null, filled = r?.following != true && r?.requested != true,
+                                    )
+                                }
                                 Spacer(Modifier.weight(1f))
                                 // Legg til i liste – helt til høyre på samme linje som «Følg» (ikke på Pixelfed, som mangler lister)
                                 if (!Graph.store.isPixelfed) {
@@ -576,7 +678,9 @@ fun AccountScreen(
                                         stringResource(R.string.lists_button), { showLists = true },
                                         icon = Icons.AutoMirrored.Filled.PlaylistAdd,
                                     )
+                                    Spacer(Modifier.width(6.dp))
                                 }
+                                AccountMenu(a, r, vm)
                             }
                         }
                     }
@@ -600,6 +704,36 @@ fun AccountScreen(
             }
         }
     })
+}
+
+/** ⋮ på en annens profil: demp, blokker og rapporter. */
+@Composable
+private fun AccountMenu(account: Account, relationship: Relationship?, vm: AccountViewModel) {
+    var open by remember { mutableStateOf(false) }
+    var moderate by remember { mutableStateOf<ModerationKind?>(null) }
+    moderate?.let { kind -> ModerationDialog(kind, account, null) { moderate = null } }
+    Box {
+        PButton(
+            "", { open = true }, enabled = relationship != null, icon = Icons.Filled.MoreVert,
+            description = stringResource(R.string.action_more),
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            val muting = relationship?.muting == true
+            val blocking = relationship?.blocking == true
+            DropdownMenuItem(
+                text = { Text(stringResource(if (muting) R.string.unmute else R.string.action_mute)) },
+                onClick = { open = false; if (muting) vm.unmute() else moderate = ModerationKind.MUTE },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (blocking) R.string.unblock else R.string.action_block)) },
+                onClick = { open = false; if (blocking) vm.unblock() else moderate = ModerationKind.BLOCK },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_report), color = PT.Orange) },
+                onClick = { open = false; moderate = ModerationKind.REPORT },
+            )
+        }
+    }
 }
 
 @Composable

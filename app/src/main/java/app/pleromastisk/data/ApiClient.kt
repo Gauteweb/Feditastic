@@ -99,6 +99,18 @@ class ApiClient(private val store: SessionStore) {
     private suspend inline fun <reified T> get(path: String): T =
         exec(builder(path).get().build()) { json.decodeFromString<T>(it) }
 
+    /** Som [get], men for lister der neste side står i «Link»-headeren. */
+    private suspend inline fun <reified T> getPage(path: String): Page<T> {
+        val request = builder(path).get().build()
+        return withContext(Dispatchers.IO) {
+            http.newCall(request).execute().use { r ->
+                val body = r.body?.string().orEmpty()
+                if (!r.isSuccessful) throw ApiException(r.code, errorMessage(body) ?: "HTTP ${r.code}")
+                Page(json.decodeFromString<List<T>>(body), nextPagePath(r.headers("Link").joinToString(", ")))
+            }
+        }
+    }
+
     private suspend inline fun <reified T> post(path: String, body: RequestBody = FormBody.Builder().build()): T =
         exec(builder(path).post(body).build()) { json.decodeFromString<T>(it) }
 
@@ -207,6 +219,44 @@ class ApiClient(private val store: SessionStore) {
 
     suspend fun follow(id: String, on: Boolean): Relationship =
         post("/api/v1/accounts/$id/${if (on) "follow" else "unfollow"}")
+
+    /** De som venter på å få følge meg. [next] er stien fra forrige side. */
+    suspend fun followRequests(next: String?): Page<Account> = getPage(next ?: "/api/v1/follow_requests?limit=40")
+
+    suspend fun answerFollowRequest(id: String, accept: Boolean) {
+        val body = FormBody.Builder().build()
+        exec(builder("/api/v1/follow_requests/$id/${if (accept) "authorize" else "reject"}").post(body).build()) { }
+    }
+
+    // ---------- Demp, blokker og rapporter ----------
+
+    suspend fun mute(id: String, on: Boolean): Relationship =
+        post("/api/v1/accounts/$id/${if (on) "mute" else "unmute"}")
+
+    suspend fun block(id: String, on: Boolean): Relationship =
+        post("/api/v1/accounts/$id/${if (on) "block" else "unblock"}")
+
+    /** Blokkerte ([blocks]) eller dempede brukere. [next] er stien fra forrige side. */
+    suspend fun hiddenAccounts(blocks: Boolean, next: String?): Page<Account> =
+        getPage(next ?: if (blocks) "/api/v1/blocks?limit=40" else "/api/v1/mutes?limit=40")
+
+    /** [forward]: send også rapporten til instansen kontoen hører til på. */
+    suspend fun report(accountId: String, statusId: String?, comment: String, forward: Boolean) {
+        val body = FormBody.Builder().add("account_id", accountId).add("comment", comment)
+            .add("forward", forward.toString())
+        statusId?.let { body.add("status_ids[]", it) }
+        exec(builder("/api/v1/reports").post(body.build()).build()) { }
+    }
+
+    /** Pixelfed har ikke /api/v1/reports, men et eget kall der [reason] må være en av deres faste typer. */
+    suspend fun reportPixelfed(accountId: String, statusId: String?, reason: String, message: String) {
+        val body = FormBody.Builder()
+            .add("report_type", reason)
+            .add("object_type", if (statusId != null) "post" else "user")
+            .add("object_id", statusId ?: accountId)
+        if (message.isNotEmpty()) body.add("message", message)
+        exec(builder("/api/v1.1/report").post(body.build()).build()) { }
+    }
 
     // ---------- Tidslinjer ----------
 
@@ -326,6 +376,12 @@ class ApiClient(private val store: SessionStore) {
             .get().build()
         return exec(request, quickHttp) { json.decodeFromString<List<Status>>(it) }
     }
+
+    /** Innlegg jeg har bokmerket, sist bokmerket først. [next] er stien fra forrige side. */
+    suspend fun bookmarks(next: String?): Page<Status> = getPage(next ?: "/api/v1/bookmarks?limit=20")
+
+    /** Innlegg jeg har favorittmarkert, sist markert først. [next] er stien fra forrige side. */
+    suspend fun favourites(next: String?): Page<Status> = getPage(next ?: "/api/v1/favourites?limit=20")
 
     suspend fun status(id: String): Status = get("/api/v1/statuses/$id")
     suspend fun statusContext(id: String): StatusContext = get("/api/v1/statuses/$id/context")

@@ -241,6 +241,9 @@
     <!-- Compose -->
     <string name="compose_title">New post</string>
     <string name="compose_reply_title">Reply to post</string>
+    <string name="reply_peek_show">Show the post you are replying to</string>
+    <string name="reply_peek_hide">Hide the post you are replying to</string>
+    <string name="reply_peek_no_text">The post has no text</string>
     <string name="compose_hint">What\'s on your mind?</string>
     <string name="compose_cw_label">Content warning</string>
     <string name="compose_publish">Publish</string>
@@ -354,6 +357,8 @@
     <string name="draft_leave_text">You can open the draft again later. Attachments are not saved.</string>
     <string name="draft_keep_writing">Keep writing</string>
     <string name="draft_discard">Discard</string>
+    <string name="draft_continued">Continuing on your saved draft</string>
+    <string name="draft_reply">Reply</string>
 
     <!-- Settings and diary -->
     <string name="settings_title">Settings</string>
@@ -374,4 +379,77 @@
     <string name="settings_cw_media">Show sensitive images and videos</string>
     <string name="settings_cw_media_desc">Shown without having to tap first. If the text of the post is hidden behind a content warning, so are the images. Applies to all accounts.</string>
     <string name="diary_text_tag">You haven\'t posted anything with #%1$s in the last day. Tap to write a diary note.</string>
+
+    <!-- Help (pf = Pixelfed) -->
+    <string name="help_title">Help</string>
+    <string name="help_intro">Feditastic is an app for the Fediverse: many independent servers (instances) that talk to each other, so you can follow and reply to people across them. Here is a short overview of what you find in each tab.</string>
+    <string name="help_pf_intro">You are logged in to a Pixelfed instance. Pixelfed is all about images and video, and is part of the Fediverse: many independent servers (instances) that talk to each other. The tabs are therefore a little different from those of other accounts in the app. Here is a short overview.</string>
+    <string name="help_home">Posts from the people you follow. Tap “Home ▾” at the top to switch to:\n• Local feed: public posts from your own instance. “About” at the top shows information about the instance.\n• Federated posts: public posts from the whole network your instance knows about.\n• Images and video: only posts with images or video, with the image first.\n• My lists: posts from the users in a list. Add someone with “Lists” on their profile.</string>
+    <string name="help_tags">One feed with all the hashtags you have chosen. Tap a hashtag in a post or in the search, then + at the top to add it. “About” at the top shows the hashtags in the feed, and lets you remove them.</string>
+    <string name="help_notifications">Replies, mentions, boosts, favourites and new followers. Choose “Replies” to see only replies and mentions. If you approve followers yourself, the requests are shown at the top, where you can accept or reject them.</string>
+    <string name="help_search">Type @name to find users, or #topic to find hashtags. The app does not search the text of posts. Your latest searches are listed below the search field.</string>
+    <string name="help_compose">Write a new post. You can attach up to four images or videos with alt text, add a content warning, insert emoji, and choose language and visibility. Markdown is available if the instance supports it. You can save up to three drafts, of both posts and replies, but attachments are not saved with them.</string>
+    <string name="help_profile">Your profile and your posts. Choose between “All posts” and “Media only”. Here you can find your bookmarks and favourites, edit your profile, switch or add accounts, and log out. Tap ⋮ below one of your own posts to pin it to your profile. The info icon at the top tells you about the app, and the gear opens the settings.</string>
+    <string name="help_posts_title">Posts</string>
+    <string name="help_posts">Tap a post to see the whole thread. Below the post you can reply, boost, favourite and bookmark. Hold Boost or Favourite to see who has done it. ⋮ has more options, such as copying the text, deleting your own posts, and muting, blocking or reporting others.\n\nWhen you reply, you can drag the reply screen down to see the post you are replying to. Tap an image to see it in full screen.</string>
+    <string name="help_chat">The chat icon at the top of “Home” opens Matrix, a separate chat service. You need a separate Matrix account to use it.</string>
+    <string name="help_settings">The gear on “Profile”. Turn the hourly summary of notifications on or off, get a daily diary reminder, choose how content warnings and sensitive images are shown, see muted and blocked users, and choose theme, background image and text size.</string>
+    <string name="help_tips_title">Tips</string>
+    <string name="help_tips">• Swipe sideways to switch tabs.\n• Double-tap a tab to refresh, or the top bar to go to the top.\n• Hold an icon in the bottom menu to see its name.\n• Hold Profile to switch accounts.\n• Use Share in another app to create a post in Feditastic.</string>
+    <string name="help_pf_media">Your start page: images and video from the people you follow. Tap “Images and video ▾” at the top to switch to:\n• Local feed: public posts from your own instance. “About” at the top shows information about the instance.\n• Federated posts: public posts from other instances too.\n• Hashtags: one feed with all the hashtags you have chosen. Tap a hashtag in a post or in the search, then + at the top to add it.\n\nIf a post has several images, swipe sideways through them.</string>
+    <string name="help_pf_discover">Popular posts on the instance. Choose between today, the past month and the past year.</string>
+    <string name="help_pf_compose">Create a new post. Pixelfed requires at least one image or video, and you can attach up to four. Tap an image to give it alt text. You can also add a content warning and choose language and visibility, but Pixelfed does not have the “Direct” visibility. Replies can be text only. You can save up to three drafts, of both posts and replies, but attachments are not saved with them.</string>
+    <string name="help_pf_profile">Your profile and the images you have posted. Here you can find your bookmarks and favourites, edit your profile, switch or add accounts, and log out. The info icon at the top tells you about the app, and the gear opens the settings.</string>
+
+    <!-- Mute, block and report -->
+    <string name="action_mute">Mute</string>
+    <string name="action_block">Block</string>
+    <string name="action_report">Report</string>
+    <string name="mute_user">Mute %1$s</string>
+    <string name="block_user">Block %1$s</string>
+    <string name="unmute">Unmute</string>
+    <string name="unblock">Unblock</string>
+    <string name="mute_title">Mute %1$s?</string>
+    <string name="mute_text">You will no longer see posts and notifications from this user. They will not be told, and can still follow you. You can undo this in the settings.</string>
+    <string name="block_title">Block %1$s?</string>
+    <string name="block_text">You will stop following each other, and you will no longer see posts and notifications from this user. They cannot follow or reply to you. You can undo this in the settings.</string>
+    <string name="report_title">Report %1$s?</string>
+    <string name="report_text_post">The post and the user are reported to the people who run your instance.</string>
+    <string name="report_text_user">The user is reported to the people who run your instance.</string>
+    <string name="report_comment">What is wrong? (optional)</string>
+    <string name="report_forward">Also send the report to %1$s</string>
+    <string name="report_send">Send report</string>
+    <string name="report_spam">Spam</string>
+    <string name="report_scam">Scam</string>
+    <string name="report_abusive">Harassment or abuse</string>
+    <string name="report_sensitive">Sensitive content</string>
+    <string name="report_violence">Violence</string>
+    <string name="report_underage">Underage user</string>
+    <string name="report_impersonation">Impersonation</string>
+    <string name="report_copyright">Copyright infringement</string>
+    <string name="report_terrorism">Terrorism</string>
+    <string name="muted_toast">%1$s is muted</string>
+    <string name="blocked_toast">%1$s is blocked</string>
+    <string name="reported_toast">The report has been sent</string>
+    <string name="muted_title">Muted users</string>
+    <string name="blocked_title">Blocked users</string>
+    <string name="muted_empty">You have not muted anyone.</string>
+    <string name="blocked_empty">You have not blocked anyone.</string>
+    <string name="hidden_undo">Undo</string>
+    <string name="profile_muted">You have muted this user</string>
+    <string name="profile_blocked">You have blocked this user</string>
+
+    <!-- Bokmerker og favoritter -->
+    <string name="bookmarks_title">Bookmarks</string>
+    <string name="favourites_title">Favourites</string>
+    <string name="bookmarks_empty">You have no bookmarks yet. Tap the bookmark icon below a post to save it here.</string>
+    <string name="favourites_empty">You have not favourited any posts yet. Tap the star below a post to add it here.</string>
+
+    <!-- Follow requests -->
+    <string name="requests_title">Follow requests (%1$d)</string>
+    <string name="request_accept">Accept</string>
+    <string name="request_reject">Reject</string>
+    <string name="requests_show_all">Show all (%1$d)</string>
+    <string name="request_accepted">%1$s can now follow you</string>
+    <string name="request_rejected">The request from %1$s was rejected</string>
 </resources>

@@ -55,6 +55,9 @@ object Graph {
     /** Utløses når brukeren har publisert noe, slik at tidslinjene kan oppdateres. */
     val posted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    /** ID-en til en konto som nettopp ble dempet eller blokkert, så innleggene dens kan fjernes fra feedene. */
+    val accountHidden = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
     fun init(app: Application) {
         appContext = app.applicationContext
         store = SessionStore(app)

@@ -1,5 +1,6 @@
 package app.pleromastisk.ui
 
+import androidx.compose.material3.HorizontalDivider
 import android.content.Intent
 import android.net.Uri
 import android.text.Html
@@ -573,6 +574,8 @@ fun AccountsDialog(
 private fun MoreMenu(s: Status, actions: StatusActions) {
     var open by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var moderate by remember { mutableStateOf<ModerationKind?>(null) }
+    moderate?.let { kind -> ModerationDialog(kind, s.account, s.id) { moderate = null } }
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val link = s.url ?: s.uri
@@ -626,6 +629,22 @@ private fun MoreMenu(s: Status, actions: StatusActions) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_delete), color = PT.Orange) },
                     onClick = { open = false; confirmDelete = true },
+                )
+            }
+            if (actions.myId != null && actions.myId != s.account.id) {
+                HorizontalDivider(color = PT.Border.copy(alpha = 0.5f))
+                val handle = "@" + s.account.username
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.mute_user, handle)) },
+                    onClick = { open = false; moderate = ModerationKind.MUTE },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.block_user, handle)) },
+                    onClick = { open = false; moderate = ModerationKind.BLOCK },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_report), color = PT.Orange) },
+                    onClick = { open = false; moderate = ModerationKind.REPORT },
                 )
             }
         }

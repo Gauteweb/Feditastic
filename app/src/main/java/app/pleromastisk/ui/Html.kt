@@ -173,14 +173,16 @@ fun RichText(
     mentions: List<Mention> = emptyList(),
     /** Tekst lengre enn dette kortes ned med en «Vis alt»-knapp (null = vis alt). */
     collapseAfter: Int? = null,
+    /** false = lenker får bare utseendet, ikke klikk. */
+    clickableLinks: Boolean = true,
 ) {
     val onHashtag = LocalHashtagClick.current
     val onProfile = LocalProfileLinkClick.current
     // Compose 1.7 kræsjer (IndexOutOfBounds i getPathForRange) når en lenke ligger i et avsnitt som
     // faller utenfor maxLines, så avkortede forhåndsvisninger får lenker uten klikk.
-    val clickableLinks = maxLines == Int.MAX_VALUE
-    val (text, inline) = remember(html, emojis, onHashtag, mentions, onProfile, clickableLinks) {
-        htmlToRich(html, emojis, PT.Link, onHashtag, mentions, onProfile, clickableLinks)
+    val clickable = clickableLinks && maxLines == Int.MAX_VALUE
+    val (text, inline) = remember(html, emojis, onHashtag, mentions, onProfile, clickable) {
+        htmlToRich(html, emojis, PT.Link, onHashtag, mentions, onProfile, clickable)
     }
     val cut = collapseAfter?.let { collapsePoint(text.text, it) }
     if (cut == null) {

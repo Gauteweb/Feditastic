@@ -264,6 +264,8 @@ data class Relationship(
     val following: Boolean = false,
     @SerialName("followed_by") val followedBy: Boolean = false,
     val requested: Boolean = false,
+    val muting: Boolean = false,
+    val blocking: Boolean = false,
 )
 
 @Serializable

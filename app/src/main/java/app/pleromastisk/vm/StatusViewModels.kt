@@ -7,6 +7,7 @@ import app.pleromastisk.R
 import app.pleromastisk.data.Account
 import app.pleromastisk.data.MastoList
 import app.pleromastisk.data.Notification
+import app.pleromastisk.data.Page
 import app.pleromastisk.data.Poll
 import app.pleromastisk.data.Relationship
 import app.pleromastisk.data.Status
@@ -26,6 +27,15 @@ import kotlinx.coroutines.launch
 abstract class StatusListViewModel : ViewModel() {
     protected val _items = MutableStateFlow<List<Status>>(emptyList())
     val items: StateFlow<List<Status>> = _items.asStateFlow()
+
+    init {
+        viewModelScope.launch { Graph.accountHidden.collect(::onAccountHidden) }
+    }
+
+    /** Kontoen ble dempet eller blokkert: fjern det den har skrevet eller delt. */
+    protected open fun onAccountHidden(id: String) {
+        _items.update { list -> list.filterNot { it.account.id == id || it.reblog?.account?.id == id } }
+    }
 
     protected fun launchAction(block: suspend () -> Unit) {
         viewModelScope.launch {
@@ -202,6 +212,21 @@ class TagsFeedViewModel(private val tags: List<String>) : PagedStatusViewModel()
     override suspend fun fetch(maxId: String?) = Graph.api.tagsTimeline(tags, maxId)
 }
 
+/**
+ * Bokmerkene eller favorittene mine. Tjeneren sorterer etter når innlegget ble lagret, så neste side
+ * må hentes med stien den oppgir ([Page.next]) og ikke med ID-en til det siste innlegget.
+ */
+class SavedPostsViewModel(private val source: suspend (next: String?) -> Page<Status>) : PagedStatusViewModel() {
+    private var next: String? = null
+
+    override suspend fun fetch(maxId: String?): List<Status> {
+        if (maxId != null && next == null) return emptyList()
+        val page = source(if (maxId == null) null else next)
+        next = page.next
+        return page.items.distinctBy { it.id }
+    }
+}
+
 class ListTimelineViewModel(private val listId: String) : PagedStatusViewModel() {
     override suspend fun fetch(maxId: String?) = Graph.api.listTimeline(listId, maxId)
 }
@@ -260,6 +285,19 @@ class AccountViewModel(private val accountId: String) : PagedStatusViewModel() {
         if (account.id == accountId && _account.value != null) _account.value = account
     }
 
+    // Profilen skal fortsatt vise innleggene; bare knappene endres
+    override fun onAccountHidden(id: String) {
+        if (id == accountId) launchAction { _relationship.value = Graph.api.relationship(accountId) }
+        else super.onAccountHidden(id)
+    }
+
+    fun unmute() = launchAction { _relationship.value = Graph.api.mute(accountId, false) }
+
+    fun unblock() = launchAction {
+        _relationship.value = Graph.api.block(accountId, false)
+        refresh()
+    }
+
     fun toggleFollow() = launchAction {
         val following = _relationship.value?.let { it.following || it.requested } ?: false
         _relationship.value = Graph.api.follow(accountId, !following)
@@ -306,6 +344,11 @@ class ThreadViewModel(private val id: String) : StatusListViewModel() {
         viewModelScope.launch { Graph.posted.collect { if (started) reload() } }
     }
 
+    // Innlegget tråden er åpnet på blir stående, så siden ikke blir tom
+    override fun onAccountHidden(id: String) {
+        _items.update { list -> list.filterNot { it.account.id == id && it.id != this.id } }
+    }
+
     fun load() {
         if (started) return
         started = true
@@ -337,6 +380,9 @@ class ThreadViewModel(private val id: String) : StatusListViewModel() {
 
 enum class NotificationFilter { ALL, REPLIES }
 
+/** Høyst så mange sider (à 40) med følgeforespørsler hentes. */
+private const val MAX_REQUEST_PAGES = 5
+
 class NotificationsViewModel : ViewModel() {
     /** Brukeren varslene gjelder. «Sett» lagres på den, også om man bytter bruker mens siden lukkes. */
     private val accountKey = Graph.store.activeKey
@@ -345,6 +391,13 @@ class NotificationsViewModel : ViewModel() {
     val items: StateFlow<List<Notification>> = _items.asStateFlow()
     private val _paging = MutableStateFlow(Paging())
     val paging: StateFlow<Paging> = _paging.asStateFlow()
+    /** Følgeforespørsler som venter på svar, og ID-ene til dem som besvares akkurat nå. */
+    private val _requests = MutableStateFlow<List<Account>>(emptyList())
+    val requests: StateFlow<List<Account>> = _requests.asStateFlow()
+    private val _answering = MutableStateFlow<Set<String>>(emptySet())
+    val answering: StateFlow<Set<String>> = _answering.asStateFlow()
+    private var requestsJob: Job? = null
+
     private val _filter = MutableStateFlow(NotificationFilter.ALL)
     val filter: StateFlow<NotificationFilter> = _filter.asStateFlow()
 
@@ -355,6 +408,60 @@ class NotificationsViewModel : ViewModel() {
      */
     private val _newCount = MutableStateFlow(0)
     val newCount: StateFlow<Int> = _newCount.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            Graph.accountHidden.collect { id ->
+                _items.update { list -> list.filterNot { it.account.id == id || it.status?.account?.id == id } }
+                _requests.update { list -> list.filterNot { it.id == id } }
+            }
+        }
+    }
+
+    /** Henter dem som venter på å få følge meg. Feiler det, vises bare varslene. */
+    fun loadRequests() {
+        requestsJob?.cancel()
+        requestsJob = viewModelScope.launch {
+            try {
+                val all = mutableListOf<Account>()
+                var next: String? = null
+                repeat(MAX_REQUEST_PAGES) {
+                    val page = Graph.api.followRequests(next)
+                    all += page.items
+                    next = page.next
+                    if (next == null) {
+                        _requests.value = all.distinctBy { it.id }
+                        return@launch
+                    }
+                }
+                _requests.value = all.distinctBy { it.id }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun answerRequest(account: Account, accept: Boolean) {
+        if (account.id in _answering.value) return
+        _answering.update { it + account.id }
+        viewModelScope.launch {
+            try {
+                Graph.api.answerFollowRequest(account.id, accept)
+                // En henting som startet før svaret, kan ellers legge forespørselen tilbake
+                requestsJob?.cancel()
+                _requests.update { list -> list.filterNot { it.id == account.id } }
+                _items.update { list -> list.filterNot { it.type == "follow_request" && it.account.id == account.id } }
+                Graph.toast(Graph.str(if (accept) R.string.request_accepted else R.string.request_rejected, "@" + account.acct))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Graph.toast(e.userMessage())
+            } finally {
+                _answering.update { it - account.id }
+            }
+        }
+    }
 
     /** Kalles når brukeren går vekk fra varselsiden: alt som vises nå regnes som sett. */
     fun markSeen() {
@@ -436,6 +543,53 @@ class NotificationsViewModel : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 _paging.update { it.copy(loading = false, error = e.userMessage()) }
+            }
+        }
+    }
+}
+
+/** Dempede ([blocks] = false) eller blokkerte brukere. */
+class HiddenAccountsViewModel(val blocks: Boolean) : ViewModel() {
+    private val _items = MutableStateFlow<List<Account>>(emptyList())
+    val items: StateFlow<List<Account>> = _items.asStateFlow()
+    private val _paging = MutableStateFlow(Paging(refreshing = true))
+    val paging: StateFlow<Paging> = _paging.asStateFlow()
+    private var next: String? = null
+    private var job: Job? = null
+
+    fun refresh() = load(first = true)
+
+    fun loadMore() {
+        if (_paging.value.loading || _paging.value.refreshing || next == null) return
+        load(first = false)
+    }
+
+    private fun load(first: Boolean) {
+        job?.cancel()
+        job = viewModelScope.launch {
+            _paging.update { it.copy(refreshing = first, loading = !first, error = null) }
+            try {
+                val page = Graph.api.hiddenAccounts(blocks, if (first) null else next)
+                next = page.next
+                _items.update { old -> (if (first) page.items else old + page.items).distinctBy { it.id } }
+                _paging.value = Paging(endReached = page.next == null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _paging.update { it.copy(refreshing = false, loading = false, error = e.userMessage()) }
+            }
+        }
+    }
+
+    fun undo(account: Account) {
+        viewModelScope.launch {
+            try {
+                if (blocks) Graph.api.block(account.id, false) else Graph.api.mute(account.id, false)
+                _items.update { list -> list.filterNot { it.id == account.id } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Graph.toast(e.userMessage())
             }
         }
     }

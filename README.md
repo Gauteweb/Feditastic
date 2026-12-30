@@ -29,8 +29,13 @@ Here are some screenshots showing what the app looks like. It is currently only 
 
 **Writing and interacting**
 - Reply, boost, favourite, bookmark, copy link, and delete or edit your own posts.
+  Drag the reply screen down to see the text of the post you are replying to.
 - Visibility, content warning, up to 4 images with alt text, Markdown, emoji picker and language selection (nn, nb, en).
 - The character limit is fetched from the instance (5000 if it doesn't specify one).
+- Find your bookmarks and favourites again from the profile page.
+- Accept or reject follow requests at the top of the notifications.
+- Save up to three drafts, of both new posts and replies.
+- Mute, block and report users from ⋮ below a post or on their profile. Muted and blocked users are listed in the settings.
 - Add users to lists from their profile.
 - Share text, links, images and video from other apps: Feditastic shows up when you tap Share, and opens a new post.
 
@@ -52,6 +57,7 @@ Here are some screenshots showing what the app looks like. It is currently only 
 - The gear on "Profile" opens the settings: choose theme, background and text size, turn the hourly summary of notifications on or off, and get a daily diary
   reminder at a time you choose if you haven't written a new post in the last day.
   Diary notes can have their own visibility and a fixed hashtag. Text behind content warnings and sensitive media can be shown right away.
+- ? at the top right of "Home" ("Media" on Pixelfed) opens a help page that briefly explains each tab.
 - ⓘ on "Profile" shows information about the app and a link to the source code.
 - The version from GitHub shows "Update available" at the top of "Home" when there is a newer release (checked at startup and at most once a day).
 
