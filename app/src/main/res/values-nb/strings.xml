@@ -395,7 +395,7 @@
     <string name="help_chat">Chat-ikonet øverst på «Hjem» åpner Matrix, en egen chattetjeneste. Der trenger du en egen Matrix-bruker.</string>
     <string name="help_settings">Tannhjulet på «Profil». Slå timesoppsummeringen av varsler av eller på, få en daglig dagbokpåminnelse, velg hvordan innholdsvarsler og sensitive bilder vises, se dempede og blokkerte brukere, og velg tema, bakgrunnsbilde og tekststørrelse.</string>
     <string name="help_tips_title">Tips</string>
-    <string name="help_tips">• Sveip sidelengs for å bytte fane.\n• Dobbelttrykk på en fane for å oppdatere, eller på toppfeltet for å gå til toppen.\n• Hold inne et ikon i bunnmenyen for å se hva det heter.\n• Hold inne Profil for å bytte bruker.\n• Bruk Del i en annen app for å lage et innlegg i Feditastic.</string>
+    <string name="help_tips">• Sveip sidelengs for å bytte fane.\n• Startsiden åpner der du slapp. Trykk på «nye innlegg» øverst for å gå til det nyeste.\n• Dobbelttrykk på en fane for å oppdatere, eller på toppfeltet for å gå til toppen.\n• Hold inne et ikon i bunnmenyen for å se hva det heter.\n• Hold inne Profil for å bytte bruker.\n• Bruk Del i en annen app for å lage et innlegg i Feditastic.</string>
     <string name="help_pf_media">Startsiden din: bilder og video fra dem du følger. Trykk på «Bilder og video ▾» øverst for å bytte til:\n• Lokal feed: offentlige innlegg fra din egen instans. «Om» øverst viser informasjon om instansen.\n• Fødererte innlegg: offentlige innlegg fra andre instanser også.\n• Emneknagger: en samlet feed med emneknaggene du har valgt. Trykk på en emneknagg i et innlegg eller i søket, og så på + øverst for å legge den til.\n\nHar et innlegg flere bilder, blar du sidelengs i dem.</string>
     <string name="help_pf_discover">Populære innlegg på instansen. Velg mellom i dag, den siste måneden og det siste året.</string>
     <string name="help_pf_compose">Lag et nytt innlegg. Pixelfed krever minst ett bilde eller én video, og du kan legge ved opptil fire. Trykk på et bilde for å gi det alt-tekst. Du kan også sette innholdsvarsel og velge språk og synlighet, men Pixelfed har ikke synligheten «Direkte». Svar kan være bare tekst. Du kan lagre opptil tre kladder, både av innlegg og svar, men vedlegg blir ikke med i kladden.</string>
@@ -452,4 +452,8 @@
     <string name="requests_show_all">Vis alle (%1$d)</string>
     <string name="request_accepted">%1$s kan nå følge deg</string>
     <string name="request_rejected">Forespørselen fra %1$s er avslått</string>
+    <plurals name="new_posts">
+        <item quantity="one">%d nytt innlegg</item>
+        <item quantity="other">%d nye innlegg</item>
+    </plurals>
 </resources>

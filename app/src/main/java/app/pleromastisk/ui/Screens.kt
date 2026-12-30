@@ -83,6 +83,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.pluralStringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import app.pleromastisk.Graph
 import app.pleromastisk.R
 import app.pleromastisk.data.Account
@@ -224,6 +231,56 @@ internal fun LoadingRow() {
     }
 }
 
+/** Ruller startfeeden dit man slapp, og følger med på hvor man er i den. */
+@Composable
+private fun KeepPosition(vm: PagedStatusViewModel, listState: LazyListState, items: List<Status>, resumeAt: String?) {
+    LaunchedEffect(resumeAt, items) {
+        val index = items.indexOfFirst { it.id == resumeAt }
+        if (resumeAt == null || index < 0) return@LaunchedEffect
+        try {
+            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it >= items.size }
+            listState.scrollToItem(index)
+            // Det kan ligge noe over innleggene (oppdateringsbanneret), som forskyver plassene i listen
+            val shown = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == resumeAt }
+            if (shown != null) listState.scrollToItem(shown.index)
+        } finally {
+            vm.resumed()
+        }
+    }
+    LaunchedEffect(vm, listState) {
+        // Innlegg har ID-en som nøkkel; annet innhold i listen har ikke tekstnøkler
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key is String }?.key as? String }
+            .collect { id -> if (id != null) vm.reading(id) }
+    }
+    LifecycleResumeEffect(vm) {
+        vm.refreshIfStale()
+        onPauseOrDispose { }
+    }
+}
+
+/** «↑ 12 nye innlegg» over feeden; trykk for å gå til toppen. */
+@Composable
+private fun NewPostsButton(vm: PagedStatusViewModel, listState: LazyListState, modifier: Modifier) {
+    val unseen by vm.unseen.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    if (unseen <= 0) return
+    Text(
+        "↑ " + pluralStringResource(R.plurals.new_posts, unseen, unseen),
+        color = PT.Fg, fontWeight = FontWeight.Bold,
+        modifier = modifier
+            .padding(top = 12.dp)
+            .background(PT.Link)
+            .border(1.dp, PT.Border)
+            .clickable {
+                scope.launch {
+                    if (listState.firstVisibleItemIndex > 10) listState.scrollToItem(10)
+                    listState.animateScrollToItem(0)
+                }
+            }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    )
+}
+
 /** Tidslinje/profil-liste med pull-to-refresh og automatisk «hent flere». */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -237,11 +294,16 @@ fun StatusFeed(
 ) {
     val items by vm.items.collectAsStateWithLifecycle()
     val paging by vm.paging.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    // Egen plass per feed: «Hjem» og feedene i menyen bruker samme skjerm
+    val listState = key(vm) { rememberLazyListState() }
+    // Tilbake fra en annen feed i menyen: listen starter øverst, og skal dit man slapp før noe registreres
+    remember(vm) { if (listState.firstVisibleItemIndex == 0) vm.resumeAgain() }
     ScrollToTopOnRequest(listState)
     RefreshOnRequest { vm.refresh() }
 
     LaunchedEffect(vm) { vm.ensureLoaded() }
+    val resumeAt by vm.resumeAt.collectAsStateWithLifecycle()
+    if (vm.resumes) KeepPosition(vm, listState, items, resumeAt)
     val nearEnd by remember {
         derivedStateOf {
             val info = listState.layoutInfo
@@ -254,7 +316,8 @@ fun StatusFeed(
     PullToRefreshBox(isRefreshing = paging.refreshing, onRefresh = { vm.refresh() }, modifier = modifier) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            // Skjult det øyeblikket det tar å rulle dit man slapp, så toppen ikke blinker forbi
+            modifier = Modifier.fillMaxSize().alpha(if (resumeAt != null) 0f else 1f),
             contentPadding = PaddingValues(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -267,6 +330,7 @@ fun StatusFeed(
             items(items, key = { it.id }) { card(it, actions) }
             if (paging.loading) item { LoadingRow() }
         }
+        if (vm.resumes) NewPostsButton(vm, listState, Modifier.align(Alignment.TopCenter))
     }
 }
 

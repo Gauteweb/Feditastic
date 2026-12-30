@@ -268,7 +268,9 @@ class ApiClient(private val store: SessionStore) {
             TimelineKind.LOCAL -> "/api/v1/timelines/public?local=true&$media"
             TimelineKind.FEDERATED -> "/api/v1/timelines/public?$media"
         }.trimEnd('?', '&')
-        return get(withPaging(path, maxId))
+        // Hjem: store sider, så det går fort å finne igjen der man slapp (se FeedPosition)
+        val limit = if (kind == TimelineKind.HOME && !store.isPixelfed) 40 else 20
+        return get(withPaging(path, maxId, limit))
     }
 
     /**

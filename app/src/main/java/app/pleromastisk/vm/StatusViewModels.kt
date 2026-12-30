@@ -1,10 +1,12 @@
 package app.pleromastisk.vm
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pleromastisk.Graph
 import app.pleromastisk.R
 import app.pleromastisk.data.Account
+import app.pleromastisk.data.FeedPosition
 import app.pleromastisk.data.MastoList
 import app.pleromastisk.data.Notification
 import app.pleromastisk.data.Page
@@ -12,6 +14,9 @@ import app.pleromastisk.data.Poll
 import app.pleromastisk.data.Relationship
 import app.pleromastisk.data.Status
 import app.pleromastisk.data.TimelineKind
+import app.pleromastisk.data.compareIds
+import app.pleromastisk.data.resumeIndex
+import app.pleromastisk.data.unseenCount
 import app.pleromastisk.userMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -99,7 +104,63 @@ data class Paging(
 )
 
 /** Liste med «hent flere»-paginering (max_id) og pull-to-refresh. */
-abstract class PagedStatusViewModel : StatusListViewModel() {
+abstract class PagedStatusViewModel(
+    /** Satt for startfeeden: den åpner der man slapp, og beholder plassen når den lastes på nytt. */
+    private val position: FeedPosition? = null,
+) : StatusListViewModel() {
+    val resumes: Boolean get() = position != null
+
+    /** Innlegget listen skal rulle til etter første lasting. Nullstilles med [resumed]. */
+    private val _resumeAt = MutableStateFlow<String?>(null)
+    val resumeAt: StateFlow<String?> = _resumeAt.asStateFlow()
+
+    /** Antall innlegg øverst som er kommet siden sist. */
+    private val _unseen = MutableStateFlow(0)
+    val unseen: StateFlow<Int> = _unseen.asStateFlow()
+    private var refreshedAt = 0L
+
+    fun resumed() {
+        _resumeAt.value = null
+    }
+
+    /** Listen vises på nytt fra toppen: rull dit man var, hvis innleggene allerede er lastet. */
+    fun resumeAgain() {
+        val reading = position?.reading ?: return
+        val ids = _items.value.map { it.id }
+        _resumeAt.value = resumeIndex(ids, reading)?.takeIf { it > 0 }?.let { ids[it] }
+    }
+
+    /** Innlegget [id] ligger øverst på skjermen. */
+    fun reading(id: String) {
+        if (position == null || _resumeAt.value != null) return
+        val list = _items.value
+        if (list.none { it.id == id }) return
+        position.at(id)
+        _unseen.value = unseenCount(list.map { it.id }, position.newest)
+    }
+
+    /** Ser etter nye innlegg når man kommer tilbake til appen etter en stund. */
+    fun refreshIfStale() {
+        if (position == null || _items.value.isEmpty() || _paging.value.refreshing) return
+        if (SystemClock.elapsedRealtime() - refreshedAt > STALE_MS) refresh()
+    }
+
+    /** Henter fra toppen og ned til [reading], så det ikke blir hull mellom nye innlegg og der man var. */
+    private suspend fun fetchDownTo(reading: String): Pair<List<Status>, Boolean> {
+        val out = mutableListOf<Status>()
+        var maxId: String? = null
+        // Har man rullet langt ned i det som er lastet, må det hentes minst like mye igjen
+        repeat(maxOf(RESUME_PAGES, _items.value.size / 20 + 2)) {
+            val page = fetch(maxId)
+            if (page.isEmpty()) return out to true
+            maxId = page.last().id
+            cursor = maxId
+            out += page.filter(::accept)
+            if (compareIds(page.last().id, reading) <= 0 && out.size >= MIN_PER_LOAD) return out to false
+        }
+        return out to false
+    }
+
     private val _paging = MutableStateFlow(Paging())
     val paging: StateFlow<Paging> = _paging.asStateFlow()
     private var refreshJob: Job? = null
@@ -145,7 +206,17 @@ abstract class PagedStatusViewModel : StatusListViewModel() {
         refreshJob = viewModelScope.launch {
             _paging.update { it.copy(refreshing = true, loading = false, error = null) }
             try {
-                val (page, end) = fetchFiltered(null)
+                val reading = position?.reading
+                val (page, end) = if (reading != null) fetchDownTo(reading) else fetchFiltered(null)
+                refreshedAt = SystemClock.elapsedRealtime()
+                if (position != null) {
+                    val ids = page.map { it.id }
+                    // Bare første gang: siden holder listen selv på innlegget som er øverst
+                    if (_items.value.isEmpty() && reading != null) {
+                        _resumeAt.value = resumeIndex(ids, reading)?.takeIf { it > 0 }?.let { ids[it] }
+                    }
+                    _unseen.value = unseenCount(ids, position.newest)
+                }
                 _items.value = page
                 _paging.update { it.copy(refreshing = false, loading = false, endReached = end) }
             } catch (e: CancellationException) {
@@ -177,10 +248,19 @@ abstract class PagedStatusViewModel : StatusListViewModel() {
 
     private companion object {
         const val MIN_PER_LOAD = 5
+
+        /** Hvor mange sider som høyst hentes for å finne igjen plassen. Er man lenger bak, starter feeden øverst. */
+        const val RESUME_PAGES = 8
+
+        /** Så lenge etter siste lasting (millisekunder) sees det etter nye innlegg når man kommer tilbake. */
+        const val STALE_MS = 5 * 60 * 1000L
     }
 }
 
-class TimelineViewModel(private val kind: TimelineKind) : PagedStatusViewModel() {
+class TimelineViewModel(
+    private val kind: TimelineKind,
+    position: FeedPosition? = null,
+) : PagedStatusViewModel(position) {
     override suspend fun fetch(maxId: String?) = Graph.api.timeline(kind, maxId)
 }
 
@@ -188,7 +268,10 @@ class TimelineViewModel(private val kind: TimelineKind) : PagedStatusViewModel()
  * Samme feed som i «Hjem», men bare innlegg med bilder eller video (fanen «Bilder»).
  * [source] henter én side; offentlige tidslinjer kan be tjeneren om å filtrere selv.
  */
-class MediaFeedViewModel(private val source: suspend (maxId: String?) -> List<Status>) : PagedStatusViewModel() {
+class MediaFeedViewModel(
+    position: FeedPosition? = null,
+    private val source: suspend (maxId: String?) -> List<Status>,
+) : PagedStatusViewModel(position) {
     override suspend fun fetch(maxId: String?) = source(maxId)
     override fun accept(s: Status) = (s.reblog ?: s).hasVisualMedia
     override val maxPagesPerLoad = 5

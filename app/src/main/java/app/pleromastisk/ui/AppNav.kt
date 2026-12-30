@@ -119,6 +119,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.pleromastisk.Graph
 import app.pleromastisk.R
+import app.pleromastisk.data.FeedPosition
 import app.pleromastisk.data.MastoList
 import app.pleromastisk.data.MediaAttachment
 import app.pleromastisk.data.Status
@@ -320,6 +321,8 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
             Toast.makeText(context, context.getString(msg, tag), Toast.LENGTH_SHORT).show()
         }
     }
+
+    fun homePosition() = state.activeKey?.let { FeedPosition(Graph.store, it) }
 
     fun go(target: String) = nav.navigate(target) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -582,7 +585,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                 val vm: PagedStatusViewModel = when (listId) {
                     null -> viewModel<TimelineViewModel>(
                         key = "tl_$HOME",
-                        factory = viewModelFactory { initializer { TimelineViewModel(TimelineKind.HOME) } },
+                        factory = viewModelFactory { initializer { TimelineViewModel(TimelineKind.HOME, homePosition()) } },
                     )
                     LOCAL_FEED -> viewModel<TimelineViewModel>(
                         key = "tl_local",
@@ -631,7 +634,8 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     key = "media_${listId ?: HOME}" + if (listId == TAGS_FEED) "_" + tags.joinToString(",") else "",
                     factory = viewModelFactory {
                         initializer {
-                            MediaFeedViewModel { maxId ->
+                            // Startsiden på Pixelfed: åpner der man slapp, som «Hjem» ellers
+                            MediaFeedViewModel(if (listId == null) homePosition() else null) { maxId ->
                                 when (listId) {
                                     null -> Graph.api.timeline(TimelineKind.HOME, maxId)
                                     LOCAL_FEED -> Graph.api.timeline(TimelineKind.LOCAL, maxId, onlyMedia = true)

@@ -47,6 +47,7 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
 
 **Navigasjon**
 - Bunnmeny: Hjem · Bilder · Varsler · Søk · Skriv · Profil. Hold inne et ikon for å se hva det heter; hold inne Profil for å bytte bruker.
+- Startsiden åpner der du slapp, med en knapp til de nye innleggene øverst.
 - Sveip mellom fanene. Dobbelttrykk på en fane for å oppdatere, eller på toppfeltet for å rulle til toppen.
 
 **Chat og annet**

@@ -395,7 +395,7 @@
     <string name="help_chat">The chat icon at the top of “Home” opens Matrix, a separate chat service. You need a separate Matrix account to use it.</string>
     <string name="help_settings">The gear on “Profile”. Turn the hourly summary of notifications on or off, get a daily diary reminder, choose how content warnings and sensitive images are shown, see muted and blocked users, and choose theme, background image and text size.</string>
     <string name="help_tips_title">Tips</string>
-    <string name="help_tips">• Swipe sideways to switch tabs.\n• Double-tap a tab to refresh, or the top bar to go to the top.\n• Hold an icon in the bottom menu to see its name.\n• Hold Profile to switch accounts.\n• Use Share in another app to create a post in Feditastic.</string>
+    <string name="help_tips">• Swipe sideways to switch tabs.\n• The start page opens where you left off. Tap “new posts” at the top to go to the newest.\n• Double-tap a tab to refresh, or the top bar to go to the top.\n• Hold an icon in the bottom menu to see its name.\n• Hold Profile to switch accounts.\n• Use Share in another app to create a post in Feditastic.</string>
     <string name="help_pf_media">Your start page: images and video from the people you follow. Tap “Images and video ▾” at the top to switch to:\n• Local feed: public posts from your own instance. “About” at the top shows information about the instance.\n• Federated posts: public posts from other instances too.\n• Hashtags: one feed with all the hashtags you have chosen. Tap a hashtag in a post or in the search, then + at the top to add it.\n\nIf a post has several images, swipe sideways through them.</string>
     <string name="help_pf_discover">Popular posts on the instance. Choose between today, the past month and the past year.</string>
     <string name="help_pf_compose">Create a new post. Pixelfed requires at least one image or video, and you can attach up to four. Tap an image to give it alt text. You can also add a content warning and choose language and visibility, but Pixelfed does not have the “Direct” visibility. Replies can be text only. You can save up to three drafts, of both posts and replies, but attachments are not saved with them.</string>
@@ -452,4 +452,8 @@
     <string name="requests_show_all">Show all (%1$d)</string>
     <string name="request_accepted">%1$s can now follow you</string>
     <string name="request_rejected">The request from %1$s was rejected</string>
+    <plurals name="new_posts">
+        <item quantity="one">%d new post</item>
+        <item quantity="other">%d new posts</item>
+    </plurals>
 </resources>

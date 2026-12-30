@@ -47,6 +47,7 @@ Here are some screenshots showing what the app looks like. It is currently only 
 
 **Navigation**
 - Bottom bar: Home · Media · Alerts · Search · Write · Profile. Long-press an icon to see its name; long-press Profile to switch account.
+- The start page opens where you left off, with a button for the new posts at the top.
 - Swipe between tabs. Double-tap a tab to refresh, or the top bar to scroll to the top.
 
 **Chat and more**

@@ -150,7 +150,7 @@ class SessionStore(context: Context) {
     fun removeAccount(key: String) {
         val rest = accounts.filter { it.key != key }
         saveAccounts(rest)
-        sp.edit().remove("drafts_$key").apply()
+        sp.edit().remove("drafts_$key").remove("home_position_$key").apply()
         if (sp.getString("active_account", null) == key) activeKey = rest.firstOrNull()?.key
     }
 
@@ -246,6 +246,15 @@ class SessionStore(context: Context) {
     @Synchronized
     fun deleteDraft(id: String) {
         drafts = drafts.filter { it.id != id }
+    }
+
+    /** Hvor brukeren [key] var i startfeeden: (øverst på skjermen, nyeste sett). Se [FeedPosition]. */
+    fun homePosition(key: String): Pair<String, String>? =
+        sp.getString("home_position_$key", null)?.split("\n")?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+
+    fun setHomePosition(key: String, reading: String, newest: String) {
+        // Skjermen kan fortsatt vises et øyeblikk etter at brukeren er logget ut
+        if (accounts.any { it.key == key }) sp.edit().putString("home_position_$key", "$reading\n$newest").apply()
     }
 
     // ---------- Felles for alle brukere ----------
