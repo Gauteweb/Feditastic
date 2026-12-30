@@ -5,6 +5,9 @@
     <!-- Timesoppsummeringen av varsler (Android 13 og nyere spør brukeren) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Dagbokpåminnelsen settes opp igjen etter omstart -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:name=".PleromastiskApp"
         android:allowBackup="false"
@@ -47,5 +50,17 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+
+        <!-- Dagbokpåminnelsen: alarmen, og det som gjør at den må settes opp på nytt -->
+        <receiver
+            android:name=".DiaryReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

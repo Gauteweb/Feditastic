@@ -36,6 +36,16 @@ data class SavedAccount(
     val showBackground: Boolean = true,
     /** Emneknaggene i den samlede emneknagg-feeden (uten «#»), i rekkefølgen de ble lagt til. */
     val feedTags: List<String> = emptyList(),
+    /** Daglig påminnelse om å skrive dagbok (se DiaryReminder). */
+    val diaryOn: Boolean = false,
+    /** Når påminnelsen kommer, i minutter etter midnatt. */
+    val diaryMinute: Int = 21 * 60,
+    /** Synligheten dagboknotatet starter med når man trykker på påminnelsen. */
+    val diaryVisibility: String = "private",
+    /** Fast emneknagg i dagboknotater (uten «#»); tom = ingen, og da teller alle nye innlegg. */
+    val diaryTag: String = "",
+    /** Når det sist ble skrevet et dagboknotat i denne appen (millisekunder). */
+    val diaryPostedAt: Long = 0,
 ) {
     /** «navn@instans», også for lokale brukere der instansen ikke står i acct. */
     val handle: String
@@ -271,6 +281,16 @@ class SessionStore(context: Context) {
     var fontSize: String?
         get() = sp.getString("font_size", null)
         set(v) = sp.edit().putString("font_size", v).apply()
+
+    /** Vis teksten i innlegg med innholdsvarsel uten å måtte trykke; felles for alle brukere. */
+    var expandWarnings: Boolean
+        get() = sp.getBoolean("expand_warnings", false)
+        set(v) = sp.edit().putBoolean("expand_warnings", v).apply()
+
+    /** Vis sensitive bilder og videoer uten å måtte trykke; felles for alle brukere. */
+    var showSensitive: Boolean
+        get() = sp.getBoolean("show_sensitive", false)
+        set(v) = sp.edit().putBoolean("show_sensitive", v).apply()
 
     /**
      * Sist valgte innstilling for bakgrunnsbildet. Brukes på innloggingsskjermen og som

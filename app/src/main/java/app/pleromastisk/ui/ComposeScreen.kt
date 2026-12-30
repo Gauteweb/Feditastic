@@ -80,6 +80,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.pleromastisk.DiaryReminder
 import app.pleromastisk.Graph
 import app.pleromastisk.R
 import app.pleromastisk.data.Draft
@@ -102,7 +103,7 @@ private data class Attachment(
     val description: String = "",
 )
 
-private val Visibilities = listOf("public", "unlisted", "private", "direct")
+internal val Visibilities = listOf("public", "unlisted", "private", "direct")
 
 /** Stor forbokstav i starten av hver setning og hver ny linje (tastaturet tar seg av det). */
 private val SentenceCase = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -117,7 +118,7 @@ private fun languageName(code: String): String = stringResource(
 )
 
 @Composable
-private fun visibilityLabel(v: String): String = stringResource(
+internal fun visibilityLabel(v: String): String = stringResource(
     when (v) {
         "unlisted" -> R.string.vis_unlisted
         "private" -> R.string.vis_private
@@ -126,6 +127,13 @@ private fun visibilityLabel(v: String): String = stringResource(
     },
 )
 
+/** Synligheten et nytt innlegg starter med: den valgte for dagboknotater, ellers offentlig. */
+private fun diaryVisibility(diary: Boolean): String {
+    val chosen = Graph.store.active?.diaryVisibility.takeIf { diary } ?: return "public"
+    // Pixelfed har ikke «Direkte»; kun følgere er det nærmeste
+    return if (chosen == "direct" && Graph.store.isPixelfed) "private" else chosen
+}
+
 @Composable
 fun ComposeScreen(
     replyId: String?,
@@ -133,6 +141,8 @@ fun ComposeScreen(
     replyTags: String?,
     replyVisibility: String?,
     editId: String?,
+    /** Dagboknotat: starter med synligheten og emneknaggen fra innstillingene. */
+    diary: Boolean,
     maxChars: Int,
     altLimit: Int,
     postFormats: List<String>,
@@ -143,10 +153,17 @@ fun ComposeScreen(
     val focus = remember { FocusRequester() }
     val editing = editId != null
 
-    var text by remember { mutableStateOf(replyDraft(replyMentions, replyTags)) }
+    val diaryTag = remember { Graph.store.active?.diaryTag?.takeIf { diary && it.isNotBlank() } }
+    var text by remember { 
+        mutableStateOf(
+            // Emneknaggen står under teksten, med markøren øverst
+            if (diary) TextFieldValue(diaryTag?.let { "\n\n#$it" }.orEmpty(), TextRange(0))
+            else replyDraft(replyMentions, replyTags),
+        )
+    }
     var cwOn by rememberSaveable { mutableStateOf(false) }
     var cw by rememberSaveable { mutableStateOf("") }
-    var visibility by rememberSaveable { mutableStateOf(replyVisibility ?: "public") }
+    var visibility by rememberSaveable { mutableStateOf(replyVisibility ?: diaryVisibility(diary)) }
     var markdown by rememberSaveable { mutableStateOf(false) }
     var showMarkdownHelp by rememberSaveable { mutableStateOf(false) }
     // Språk: nye innlegg starter med sist brukte valg. Ved redigering brukes innleggets eget språk
@@ -190,8 +207,10 @@ fun ComposeScreen(
 
     fun snapshot() = listOf(text.text, cw, cwOn, visibility, markdown, language).joinToString("\u0000")
 
+    // Et urørt dagboknotat (bare emneknaggen) er ikke noe å lagre som kladd
+    val untouched = remember { if (diary) snapshot() else null }
     val hasContent = text.text.isNotBlank() || (cwOn && cw.isNotBlank())
-    val unsaved = draftsAllowed && hasContent && snapshot() != savedSnapshot
+    val unsaved = draftsAllowed && hasContent && snapshot() != savedSnapshot && snapshot() != untouched
     val draftsFull = drafts.size >= SessionStore.MAX_DRAFTS && drafts.none { it.id == draftId }
 
     fun refreshDrafts() {
@@ -364,6 +383,7 @@ fun ComposeScreen(
     }
 
     fun send() {
+        val account = Graph.store.activeKey
         scope.launch {
             sending = true
             try {
@@ -382,7 +402,7 @@ fun ComposeScreen(
                     )
                     Graph.toast(Graph.str(R.string.compose_updated))
                 } else {
-                    Graph.api.postStatus(
+                    val sent = Graph.api.postStatus(
                         text = text.text,
                         visibility = visibility,
                         spoiler = if (cwOn) cw else null,
@@ -392,6 +412,7 @@ fun ComposeScreen(
                         language = language,
                     )
                     language?.let { Graph.store.language = it }
+                    account?.let { DiaryReminder.posted(it, sent) }
                     // Kladden er publisert og trengs ikke lenger
                     draftId?.let { Graph.store.deleteDraft(it) }
                     Graph.toast(Graph.str(R.string.compose_published))

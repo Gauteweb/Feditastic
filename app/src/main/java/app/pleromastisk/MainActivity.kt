@@ -46,6 +46,8 @@ class MainActivity : ComponentActivity() {
         PT.systemDark = isNightMode()
         PT.fontSize = FontSize.fromId(Graph.store.fontSize)
         PT.showBackground = Graph.store.activeShowBackground
+        PT.expandWarnings = Graph.store.expandWarnings
+        PT.showSensitive = Graph.store.showSensitive
 
         setContent {
             // Følger telefonens lyse/mørke modus når temaet er «Automatisk»
@@ -100,6 +102,7 @@ class MainActivity : ComponentActivity() {
             // Delt fra en annen app: åpne skriveskjermen for den aktive brukeren med innholdet
             readShare(intent)?.let {
                 PendingShare.content.value = it
+                PendingCompose.diary = false
                 PendingCompose.requested.value = PendingCompose.ANY
             }
             return
@@ -109,6 +112,7 @@ class MainActivity : ComponentActivity() {
             val key = intent.getStringExtra(Shortcuts.EXTRA_ACCOUNT)
                 ?.takeIf { k -> Graph.store.accounts.any { it.key == k } }
             if (key != null) auth.switchTo(key)
+            PendingCompose.diary = intent.getBooleanExtra(DiaryReminder.EXTRA_DIARY, false)
             PendingCompose.requested.value = key ?: PendingCompose.ANY
         }
         if (intent?.action == ACTION_NOTIFICATIONS) {

@@ -76,7 +76,6 @@
     <string name="about_p3">Du kan laste ned kildekoden og videreutvikle appen selv fra</string>
     <string name="about_version">Versjon: %1$s</string>
     <string name="about_close">Lukk</string>
-    <string name="theme_button">Velg tema</string>
     <string name="theme_title">Tema</string>
     <string name="theme_auto">Automatisk</string>
     <string name="background_title">Bakgrunnsbilde</string>
@@ -355,4 +354,24 @@
     <string name="draft_leave_text">Du kan åpne kladden igjen senere. Vedlegg blir ikke lagret.</string>
     <string name="draft_keep_writing">Skriv videre</string>
     <string name="draft_discard">Forkast</string>
+
+    <!-- Innstillinger og dagbok -->
+    <string name="settings_title">Innstillinger</string>
+    <string name="settings_digest_desc">Varsel én gang i timen om favorittmarkeringer, delinger, svar og nye følgere. Gjelder alle brukere.</string>
+    <string name="settings_diary_desc">Minner %1$s på å skrive et dagboknotat, hvis du ikke har skrevet et nytt innlegg det siste døgnet. Svar og delinger teller ikke.</string>
+    <string name="settings_diary_time">Tidspunkt</string>
+    <string name="settings_time_ok">OK</string>
+    <string name="settings_notifications_off">Varsler fra appen er slått av på telefonen.</string>
+    <string name="settings_notifications_open">Åpne varselinnstillinger</string>
+    <string name="diary_channel">Dagbok</string>
+    <string name="diary_channel_desc">Daglig påminnelse om å skrive et dagboknotat</string>
+    <string name="diary_title">Tid for dagbok?</string>
+    <string name="diary_text">Du har ikke skrevet noe det siste døgnet. Trykk for å skrive et dagboknotat.</string>
+    <string name="settings_diary_tag">Fast emneknagg (valgfri)</string>
+    <string name="settings_diary_tag_desc">Settes inn i notatet når du trykker på påminnelsen. Da stopper bare innlegg med denne emneknaggen påminnelsen.</string>
+    <string name="settings_cw_text">Vis tekst bak innholdsvarsler</string>
+    <string name="settings_cw_text_desc">Teksten vises med en gang, under varselet. Gjelder alle brukere.</string>
+    <string name="settings_cw_media">Vis sensitive bilder og videoer</string>
+    <string name="settings_cw_media_desc">Vises uten at du må trykke først. Er teksten i innlegget skjult bak et innholdsvarsel, er bildene også det. Gjelder alle brukere.</string>
+    <string name="diary_text_tag">Du har ikke skrevet noe med #%1$s det siste døgnet. Trykk for å skrive et dagboknotat.</string>
 </resources>

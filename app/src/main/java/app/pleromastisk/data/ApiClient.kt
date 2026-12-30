@@ -61,6 +61,9 @@ class ApiClient(private val store: SessionStore) {
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
 
+    /** For sjekker i en BroadcastReceiver, som må være ferdig innen omtrent ti sekunder. */
+    private val quickHttp = http.newBuilder().callTimeout(8, TimeUnit.SECONDS).build()
+
     val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
@@ -78,9 +81,9 @@ class ApiClient(private val store: SessionStore) {
         return b
     }
 
-    private suspend fun <T> exec(request: Request, parse: (String) -> T): T =
+    private suspend fun <T> exec(request: Request, client: OkHttpClient = http, parse: (String) -> T): T =
         withContext(Dispatchers.IO) {
-            http.newCall(request).execute().use { r ->
+            client.newCall(request).execute().use { r ->
                 val body = r.body?.string().orEmpty()
                 if (!r.isSuccessful) throw ApiException(r.code, errorMessage(body) ?: "HTTP ${r.code}")
                 parse(body)
@@ -309,6 +312,19 @@ class ApiClient(private val store: SessionStore) {
             .header("Authorization", "Bearer ${account.token}")
             .get().build()
         return exec(request) { json.decodeFromString<List<Notification>>(it) }
+    }
+
+    /**
+     * De siste egne innleggene (uten delinger og svar, der tjeneren støtter det) til en bestemt bruker,
+     * brukt av dagbokpåminnelsen som går i bakgrunnen.
+     */
+    suspend fun ownPostsFor(account: SavedAccount): List<Status> {
+        val id = account.userId ?: throw IOException("Ukjent bruker-ID")
+        val path = "/api/v1/accounts/$id/statuses?exclude_reblogs=true&exclude_replies=true"
+        val request = builder(withPaging(path, null, limit = 40), account.instance, auth = false)
+            .header("Authorization", "Bearer ${account.token}")
+            .get().build()
+        return exec(request, quickHttp) { json.decodeFromString<List<Status>>(it) }
     }
 
     suspend fun status(id: String): Status = get("/api/v1/statuses/$id")

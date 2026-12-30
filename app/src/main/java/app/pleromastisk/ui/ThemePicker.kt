@@ -14,14 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,57 +28,46 @@ import androidx.compose.ui.unit.dp
 import app.pleromastisk.Graph
 import app.pleromastisk.R
 
-/** Velg fargetema. Temaet tas i bruk med en gang og huskes for brukeren man er logget inn som. */
+/**
+ * Fargetema, bakgrunnsbilde og skriftstørrelse, til innstillingssiden. Valgene tas i bruk med en gang;
+ * tema og bakgrunn huskes for brukeren man er logget inn som.
+ */
 @Composable
-fun ThemePickerDialog(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.border(1.dp, PT.Border),
-        containerColor = PT.Fg,
-        title = {
-            Text(stringResource(R.string.theme_title), color = PT.TopBarText, fontWeight = FontWeight.Bold)
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeRow(
-                    label = stringResource(R.string.theme_auto),
-                    active = PT.choice !in AppTheme.entries.map { it.id },
-                    onClick = { choose(AppTheme.AUTO) },
-                ) {
-                    // Mørk over lys: følger telefonen
-                    Column {
-                        ThemeSwatch(AppTheme.DARK.colors)
-                        ThemeSwatch(AppTheme.LIGHT.colors)
-                    }
-                }
-                AppTheme.entries.forEach { theme ->
-                    ThemeRow(
-                        label = stringResource(theme.label),
-                        active = theme.id == PT.choice,
-                        onClick = { choose(theme.id) },
-                    ) { ThemeSwatch(theme.colors) }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.background_title), color = PT.TopBarText, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OptionBox(stringResource(R.string.background_show), PT.showBackground) { chooseBackground(true) }
-                    OptionBox(stringResource(R.string.background_hide), !PT.showBackground) { chooseBackground(false) }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.font_title), color = PT.TopBarText, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FontSize.entries.forEach { size ->
-                        OptionBox(stringResource(size.label), size == PT.fontSize) { chooseFont(size) }
-                    }
-                }
+fun ThemeSettings() {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.theme_title), color = PT.TopBarText, fontWeight = FontWeight.Bold)
+        ThemeRow(
+            label = stringResource(R.string.theme_auto),
+            active = PT.choice !in AppTheme.entries.map { it.id },
+            onClick = { choose(AppTheme.AUTO) },
+        ) {
+            // Mørk over lys: følger telefonen
+            Column {
+                ThemeSwatch(AppTheme.DARK.colors)
+                ThemeSwatch(AppTheme.LIGHT.colors)
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.about_close), color = PT.Link)
+        }
+        AppTheme.entries.forEach { theme ->
+            ThemeRow(
+                label = stringResource(theme.label),
+                active = theme.id == PT.choice,
+                onClick = { choose(theme.id) },
+            ) { ThemeSwatch(theme.colors) }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.background_title), color = PT.TopBarText, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OptionBox(stringResource(R.string.background_show), PT.showBackground) { chooseBackground(true) }
+            OptionBox(stringResource(R.string.background_hide), !PT.showBackground) { chooseBackground(false) }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.font_title), color = PT.TopBarText, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FontSize.entries.forEach { size ->
+                OptionBox(stringResource(size.label), size == PT.fontSize) { chooseFont(size) }
             }
-        },
-    )
+        }
+    }
 }
 
 /** Ett av flere likestilte valg på rad, med tydeligere kant og fet tekst når det er valgt. */

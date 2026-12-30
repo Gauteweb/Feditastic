@@ -76,7 +76,6 @@
     <string name="about_p3">You can download the source code and develop the app further yourself from</string>
     <string name="about_version">Version: %1$s</string>
     <string name="about_close">Close</string>
-    <string name="theme_button">Choose theme</string>
     <string name="theme_title">Theme</string>
     <string name="theme_auto">Automatic</string>
     <string name="background_title">Background image</string>
@@ -355,4 +354,24 @@
     <string name="draft_leave_text">You can open the draft again later. Attachments are not saved.</string>
     <string name="draft_keep_writing">Keep writing</string>
     <string name="draft_discard">Discard</string>
+
+    <!-- Settings and diary -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_digest_desc">A notification once an hour about favourites, boosts, replies and new followers. Applies to all accounts.</string>
+    <string name="settings_diary_desc">Reminds %1$s to write a diary note if you haven\'t written a new post in the last day. Replies and boosts don\'t count.</string>
+    <string name="settings_diary_time">Time</string>
+    <string name="settings_time_ok">OK</string>
+    <string name="settings_notifications_off">Notifications from the app are turned off on this phone.</string>
+    <string name="settings_notifications_open">Open notification settings</string>
+    <string name="diary_channel">Diary</string>
+    <string name="diary_channel_desc">Daily reminder to write a diary note</string>
+    <string name="diary_title">Time for your diary?</string>
+    <string name="diary_text">You haven\'t posted anything in the last day. Tap to write a diary note.</string>
+    <string name="settings_diary_tag">Fixed hashtag (optional)</string>
+    <string name="settings_diary_tag_desc">Added to the note when you tap the reminder. Only posts with this hashtag will then stop the reminder.</string>
+    <string name="settings_cw_text">Show text behind content warnings</string>
+    <string name="settings_cw_text_desc">The text is shown right away, below the warning. Applies to all accounts.</string>
+    <string name="settings_cw_media">Show sensitive images and videos</string>
+    <string name="settings_cw_media_desc">Shown without having to tap first. If the text of the post is hidden behind a content warning, so are the images. Applies to all accounts.</string>
+    <string name="diary_text_tag">You haven\'t posted anything with #%1$s in the last day. Tap to write a diary note.</string>
 </resources>

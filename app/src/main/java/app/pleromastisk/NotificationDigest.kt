@@ -36,8 +36,25 @@ object NotificationDigest {
     private const val MAX_LOOKBACK_MS = 24 * 3600_000L
     private const val MAX_PAGES = 10
 
-    /** Starter den timevise sjekken (gjør ingenting om den allerede er satt opp). */
+    /** Om oppsummeringen er slått på i innstillingene (gjelder alle brukere). */
+    fun isEnabled(context: Context): Boolean = prefs(context).getBoolean("enabled", true)
+
+    fun setEnabled(context: Context, on: Boolean) {
+        val prefs = prefs(context)
+        prefs.edit().apply {
+            putBoolean("enabled", on)
+            // Slås den på igjen, starter den med den siste timen, ikke alt siden den ble slått av
+            prefs.all.keys.filter { it.startsWith("checked_") }.forEach { remove(it) }
+        }.apply()
+        schedule(context)
+    }
+
+    /** Starter den timevise sjekken (gjør ingenting om den allerede er satt opp), eller stopper den. */
     fun schedule(context: Context) {
+        if (!isEnabled(context)) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK)
+            return
+        }
         val request = PeriodicWorkRequestBuilder<DigestWorker>(1, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
@@ -60,6 +77,7 @@ object NotificationDigest {
 
     /** Selve sjekken, for alle innloggede brukere. */
     suspend fun run(context: Context) {
+        if (!isEnabled(context)) return
         val accounts = Graph.store.accounts
         val prefs = prefs(context)
         val now = System.currentTimeMillis()
@@ -104,11 +122,6 @@ object NotificationDigest {
         }
         return Counts(favourites, reblogs, replies, follows)
     }
-
-    private fun epochMillis(iso: String): Long? =
-        runCatching { OffsetDateTime.parse(iso).toInstant() }
-            .recoverCatching { Instant.parse(iso) }
-            .getOrNull()?.toEpochMilli()
 
     private fun show(context: Context, account: SavedAccount, counts: Counts, multiple: Boolean) {
         val manager = NotificationManagerCompat.from(context)
@@ -158,6 +171,12 @@ object NotificationDigest {
         }
     }
 }
+
+/** Tidspunktet fra API-et i millisekunder, eller null hvis det ikke kan leses. */
+internal fun epochMillis(iso: String): Long? =
+    runCatching { OffsetDateTime.parse(iso).toInstant() }
+        .recoverCatching { Instant.parse(iso) }
+        .getOrNull()?.toEpochMilli()
 
 class DigestWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {

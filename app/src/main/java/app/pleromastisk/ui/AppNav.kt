@@ -43,11 +43,11 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.RemoveCircleOutline
@@ -157,11 +157,12 @@ private const val NOTIFICATIONS = "notifications"
 private const val SEARCH = "search"
 private const val PROFILE = "profile"
 private const val INSTANCE_ABOUT = "instance_about"
+private const val SETTINGS = "settings"
 private const val CHAT = "chat"
 private const val COMPOSE_BASE = "compose"
 private const val EDIT_PROFILE = "edit_profile"
 private const val COMPOSE =
-    "compose?replyId={replyId}&replyMentions={replyMentions}&replyTags={replyTags}&replyVis={replyVis}&editId={editId}"
+    "compose?replyId={replyId}&replyMentions={replyMentions}&replyTags={replyTags}&replyVis={replyVis}&editId={editId}&diary={diary}"
 
 /**
  * Snarveiene «Nytt innlegg» (langt trykk på app-ikonet) setter denne; hovedskjermen åpner
@@ -171,6 +172,9 @@ private const val COMPOSE =
 object PendingCompose {
     const val ANY = ""
     val requested = MutableStateFlow<String?>(null)
+
+    /** Innlegget er et dagboknotat (fra dagbokpåminnelsen). Settes før [requested]. */
+    var diary = false
 }
 
 /** Tekst og bilder/video som er delt til appen fra en annen app (dele-knappen). */
@@ -282,7 +286,6 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
     var discoverRange by rememberSaveable { mutableStateOf("daily") }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     var showSwitcher by rememberSaveable { mutableStateOf(false) }
-    var showThemes by rememberSaveable { mutableStateOf(false) }
     var showMediaInfo by rememberSaveable { mutableStateOf(false) }
     var showChatInfo by rememberSaveable { mutableStateOf(false) }
     var showHealth by rememberSaveable { mutableStateOf(false) }
@@ -333,7 +336,6 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
     )
 
     if (showAbout) AboutDialog(onDismiss = { showAbout = false })
-    if (showThemes) ThemePickerDialog(onDismiss = { showThemes = false })
     if (showMediaInfo) InfoDialog(R.string.title_media, R.string.media_info_text, onDismiss = { showMediaInfo = false })
     if (showHealth) HealthDialog(onDismiss = { showHealth = false })
     showListMembers?.let { listId ->
@@ -371,7 +373,9 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
         PendingCompose.requested.collect { requested ->
             if (requested == null || (requested != PendingCompose.ANY && requested != state.activeKey)) return@collect
             PendingCompose.requested.value = null
-            if (nav.currentDestination?.route?.startsWith(COMPOSE_BASE) != true) nav.navigate(COMPOSE_BASE)
+            if (nav.currentDestination?.route?.startsWith(COMPOSE_BASE) != true) {
+                nav.navigate(if (PendingCompose.diary) "$COMPOSE_BASE?diary=true" else COMPOSE_BASE)
+            }
         }
     }
 
@@ -503,11 +507,11 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                             }
                         }
                         if (route == PROFILE) {
-                            IconButton(onClick = { showThemes = true }) {
-                                Icon(Icons.Filled.Palette, stringResource(R.string.theme_button), tint = PT.TopBarText)
-                            }
                             IconButton(onClick = { showAbout = true }) {
                                 Icon(Icons.Filled.Info, stringResource(R.string.about_button), tint = PT.TopBarText)
+                            }
+                            IconButton(onClick = { nav.navigate(SETTINGS) { launchSingleTop = true } }) {
+                                Icon(Icons.Filled.Settings, stringResource(R.string.settings_title), tint = PT.TopBarText)
                             }
                         }
                     },
@@ -694,6 +698,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     onOpenTag = { nav.navigate("tag/${Uri.encode(it)}") },
                 )
             }
+            composable(SETTINGS) { Graph.store.active?.let { SettingsScreen(it) } }
             composable(INSTANCE_ABOUT) { InstanceAboutScreen(state.isPleroma) }
             composable(CHAT) { ChatScreen(chat) }
             composable("tag/{tag}", arguments = listOf(navArgument("tag") { type = NavType.StringType })) { e ->
@@ -748,6 +753,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     navArgument("replyTags") { type = NavType.StringType; nullable = true; defaultValue = null },
                     navArgument("replyVis") { type = NavType.StringType; nullable = true; defaultValue = null },
                     navArgument("editId") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("diary") { type = NavType.BoolType; defaultValue = false },
                 ),
             ) { e ->
                 ComposeScreen(
@@ -756,6 +762,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     replyTags = e.arguments?.getString("replyTags"),
                     replyVisibility = e.arguments?.getString("replyVis"),
                     editId = e.arguments?.getString("editId"),
+                    diary = e.arguments?.getBoolean("diary") == true,
                     maxChars = state.maxChars,
                     altLimit = state.altLimit,
                     postFormats = state.postFormats,
@@ -797,6 +804,7 @@ private fun titleFor(route: String?): String = stringResource(
         route == NOTIFICATIONS -> R.string.title_notifications
         route == SEARCH -> R.string.title_search
         route == PROFILE -> R.string.title_profile
+        route == SETTINGS -> R.string.settings_title
         route == INSTANCE_ABOUT -> R.string.instance_about_title
         route == CHAT -> R.string.title_chat
         route?.startsWith("thread") == true -> R.string.title_thread

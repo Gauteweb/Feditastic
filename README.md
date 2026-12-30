@@ -48,7 +48,10 @@ Here are some screenshots showing what the app looks like. It is currently only 
 - The chat icon on "Home" opens "Matrix": [chat.gaute.space](https://chat.gaute.space) in the app – the Matrix client
   [Cinny](https://cinny.in) in the app's colours. The connection is kept alive when you switch tabs.
 - The "About" button in the local feed shows the instance's "About" page, terms of service or server rules.
-- Five colour themes in the same style – Dark (default), Green, Blue, Purple and Light – chosen with the palette button on "Profile".
+- Five colour themes in the same style – Dark (default), Green, Blue, Purple and Light – chosen in the settings.
+- The gear on "Profile" opens the settings: choose theme, background and text size, turn the hourly summary of notifications on or off, and get a daily diary
+  reminder at a time you choose if you haven't written a new post in the last day.
+  Diary notes can have their own visibility and a fixed hashtag. Text behind content warnings and sensitive media can be shown right away.
 - ⓘ on "Profile" shows information about the app and a link to the source code.
 - The version from GitHub shows "Update available" at the top of "Home" when there is a newer release (checked at startup and at most once a day).
 

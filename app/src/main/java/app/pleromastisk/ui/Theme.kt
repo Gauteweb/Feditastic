@@ -161,6 +161,12 @@ object PT {
     /** Valgt skriftstørrelse, ganges med telefonens egen skriftskalering. */
     var fontSize by mutableStateOf(FontSize.MEDIUM)
 
+    /** Teksten bak innholdsvarsler vises med en gang. */
+    var expandWarnings by mutableStateOf(false)
+
+    /** Sensitive bilder og videoer vises med en gang. */
+    var showSensitive by mutableStateOf(false)
+
     /** Om bakgrunnsbildet vises. Uten bildet er bakgrunnen temaets bakgrunnsfarge. */
     var showBackground by mutableStateOf(true)
 

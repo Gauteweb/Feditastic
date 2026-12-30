@@ -58,11 +58,15 @@ object Graph {
     fun init(app: Application) {
         appContext = app.applicationContext
         store = SessionStore(app)
-        store.onAccountsChanged = { Shortcuts.update(app, it) }
+        store.onAccountsChanged = {
+            Shortcuts.update(app, it)
+            DiaryReminder.sync(app, it)
+        }
         Shortcuts.update(app, store.accounts)
         api = ApiClient(store)
         updates = UpdateChecker(app)
         NotificationDigest.schedule(app)
+        DiaryReminder.sync(app, store.accounts)
     }
 
     private var emojiCache: Pair<String?, List<Emoji>>? = null

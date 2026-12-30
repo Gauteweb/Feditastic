@@ -136,7 +136,9 @@ fun StatusCard(
     clickable: Boolean = true,
 ) {
     val s = status.reblog ?: status
-    var revealed by rememberSaveable(s.id) { mutableStateOf(s.spoilerText.isBlank()) }
+    // null til man har trykket på «Vis»/«Skjul» selv; til da gjelder valget i innstillingene
+    var revealChoice by rememberSaveable(s.id) { mutableStateOf<Boolean?>(null) }
+    val revealed = revealChoice ?: (s.spoilerText.isBlank() || PT.expandWarnings)
 
     // Lenkeforhåndsvisning (laget av instansen). Vises ikke sammen med medier eller avstemning.
     // Avsender-app: serverens opplysning først, ellers appnavnet for innlegg postet herfra.
@@ -235,7 +237,7 @@ fun StatusCard(
                     Spacer(Modifier.width(6.dp))
                     PButton(
                         text = stringResource(if (revealed) R.string.show_less else R.string.show_more),
-                        onClick = { revealed = !revealed },
+                        onClick = { revealChoice = !revealed },
                     )
                 }
                 Spacer(Modifier.height(6.dp))
@@ -250,7 +252,7 @@ fun StatusCard(
                         collapseAfter = if (highlighted) null else CollapseChars,
                     )
                 }
-                MediaGrid(attachments, s.sensitive)
+                MediaGrid(attachments, s.coversMedia())
                 s.poll?.let { PollView(s, it, actions) }
                 card?.let { LinkCard(it) }
             }
@@ -267,7 +269,9 @@ fun StatusCard(
 @Composable
 fun MediaPostCard(status: Status, actions: StatusActions, modifier: Modifier = Modifier) {
     val s = status.reblog ?: status
-    var revealed by rememberSaveable(s.id) { mutableStateOf(s.spoilerText.isBlank()) }
+    // null til man har trykket på «Vis»/«Skjul» selv; til da gjelder valget i innstillingene
+    var revealChoice by rememberSaveable(s.id) { mutableStateOf<Boolean?>(null) }
+    val revealed = revealChoice ?: (s.spoilerText.isBlank() || PT.expandWarnings)
     val media = remember(s.mediaAttachments) { s.mediaAttachments.filter { it.isVisual } }
 
     Panel(modifier.clickable { actions.onOpenStatus(s) }) {
@@ -309,11 +313,13 @@ fun MediaPostCard(status: Status, actions: StatusActions, modifier: Modifier = M
 
         // Innholdsvarsel skjuler også bildene, med varselteksten som etikett
         val hiddenLabel = when {
-            s.spoilerText.isNotBlank() -> s.spoilerText.takeIf { !revealed }
-            s.sensitive -> ""
+            s.spoilerText.isNotBlank() && !revealed -> s.spoilerText
+            // Trykket man selv på «Vis», vises bildene med en gang
+            s.spoilerText.isNotBlank() && revealChoice == true -> null
+            s.coversMedia() -> ""
             else -> null
         }
-        MediaCarousel(media, hiddenLabel) { revealed = true }
+        MediaCarousel(media, hiddenLabel) { revealChoice = true }
 
         Column(Modifier.padding(horizontal = 10.dp)) {
             ActionRow(s, actions)
@@ -325,7 +331,7 @@ fun MediaPostCard(status: Status, actions: StatusActions, modifier: Modifier = M
                     Spacer(Modifier.width(6.dp))
                     PButton(
                         text = stringResource(if (revealed) R.string.show_less else R.string.show_more),
-                        onClick = { revealed = !revealed },
+                        onClick = { revealChoice = !revealed },
                     )
                 }
                 Spacer(Modifier.height(6.dp))
@@ -645,10 +651,18 @@ private fun MoreMenu(s: Status, actions: StatusActions) {
     }
 }
 
+/**
+ * Om bildene skal dekkes til. Når teksten bak innholdsvarsler vises automatisk, dekkes også bildene i
+ * slike innlegg, selv om instansen ikke har merket dem som sensitive.
+ */
+private fun Status.coversMedia(): Boolean =
+    !PT.showSensitive && (sensitive || (spoilerText.isNotBlank() && PT.expandWarnings))
+
 @Composable
 private fun MediaGrid(items: List<MediaAttachment>, sensitive: Boolean) {
     if (items.isEmpty()) return
-    var hidden by rememberSaveable(items.firstOrNull()?.id) { mutableStateOf(sensitive) }
+    var opened by rememberSaveable(items.firstOrNull()?.id) { mutableStateOf(false) }
+    val hidden = sensitive && !opened
     val open = rememberMediaOpener(items)
 
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -659,7 +673,7 @@ private fun MediaGrid(items: List<MediaAttachment>, sensitive: Boolean) {
                     .height(90.dp)
                     .background(PT.Fg)
                     .border(1.dp, PT.Border)
-                    .clickable { hidden = false },
+                    .clickable { opened = true },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(stringResource(R.string.sensitive_media), color = PT.Orange, modifier = Modifier.padding(8.dp))

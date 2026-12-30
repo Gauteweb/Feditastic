@@ -48,7 +48,10 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
 - Chat-ikonet på «Hjem» åpner «Matrix»: [chat.gaute.space](https://chat.gaute.space) i appen – Matrix-klienten
   [Cinny](https://cinny.in) med appens farger. Forbindelsen holdes i live når du bytter faner.
 - «Om»-knappen i lokal feed viser instansens «Om»-side, tjenestevilkår eller serverregler.
-- Fem fargetemaer i samme stil – Mørk (standard), Grønn, Blå, Lilla og Lys – velges med palett-knappen på «Profil».
+- Fem fargetemaer i samme stil – Mørk (standard), Grønn, Blå, Lilla og Lys – velges i innstillingene.
+- Tannhjulet på «Profil» åpner innstillingene: velg tema, bakgrunn og skriftstørrelse, slå timesoppsummeringen av varsler av eller på, og få en daglig
+  dagbokpåminnelse på et valgfritt tidspunkt hvis du ikke har skrevet et nytt innlegg det siste døgnet.
+  Dagboknotater kan ha egen synlighet og en fast emneknagg. Tekst bak innholdsvarsler og sensitive bilder/videoer kan vises med en gang.
 - ⓘ på «Profil» viser informasjon om appen og lenke til kildekoden.
 - Versjonen fra GitHub viser «Oppdatering tilgjengelig» øverst på «Hjem» når det finnes en nyere utgivelse (sjekkes ved oppstart og høyst én gang i døgnet).
 
