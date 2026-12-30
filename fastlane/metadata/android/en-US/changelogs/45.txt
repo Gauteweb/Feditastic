@@ -1,0 +1,4 @@
+- New settings page (the gear on Profile), which also has theme, background and text size
+- The hourly summary can be turned on and off
+- Diary: daily reminder at a time you choose if you haven't posted in the last day, with its own visibility and a fixed hashtag
+- Content warnings: choose whether text and sensitive images/videos are shown right away

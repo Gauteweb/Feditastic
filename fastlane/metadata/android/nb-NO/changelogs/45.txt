@@ -1,0 +1,4 @@
+- Ny innstillingsside (tannhjulet på Profil), som også har tema, bakgrunn og skriftstørrelse
+- Timesoppsummeringen kan slås av og på
+- Dagbok: daglig påminnelse på valgfritt tidspunkt hvis du ikke har skrevet noe det siste døgnet, med egen synlighet og fast emneknagg
+- Innholdsvarsler: velg om tekst og sensitive bilder/videoer skal vises med en gang
