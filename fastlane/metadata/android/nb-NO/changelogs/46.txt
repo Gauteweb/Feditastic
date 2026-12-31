@@ -1,0 +1,7 @@
+- Startsiden åpner der du slapp
+- Lag avstemninger
+- Demp, blokker og rapporter
+- Bokmerker og favoritter på profilen
+- Godta følgeforespørsler, godkjenn følgere selv, og se hvem som følger hvem
+- Kladder for svar, og dra svaret ned for å se innlegget
+- Hjelpeside bak ? på Hjem

@@ -1,0 +1,7 @@
+- The start page opens where you left off
+- Create polls
+- Mute, block and report
+- Bookmarks and favourites on the profile
+- Accept follow requests, approve followers yourself, and see who follows whom
+- Drafts for replies, and drag the reply down to see the post
+- Help page behind ? on Home
