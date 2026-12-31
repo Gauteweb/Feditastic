@@ -388,7 +388,7 @@
     <string name="help_tags">En samlet feed med emneknaggene du har valgt. Trykk på en emneknagg i et innlegg eller i søket, og så på + øverst for å legge den til. «Om» øverst viser emneknaggene i feeden, og der kan du også fjerne dem.</string>
     <string name="help_notifications">Svar, nevnelser, delinger, favorittmarkeringer og nye følgere. Velg «Svar» for å se bare svar og nevnelser. Godkjenner du følgere selv, vises forespørslene øverst, der du kan godta eller avslå dem.</string>
     <string name="help_search">Skriv @navn for å finne brukere, eller #emne for å finne emneknagger. Appen søker ikke i teksten i innlegg. De siste søkene dine ligger under søkefeltet.</string>
-    <string name="help_compose">Skriv et nytt innlegg. Du kan legge ved opptil fire bilder eller videoer med alt-tekst, sette innholdsvarsel, sette inn emojier og velge språk og synlighet. Markdown kan brukes hvis instansen støtter det. Du kan lagre opptil tre kladder, både av innlegg og svar, men vedlegg blir ikke med i kladden.</string>
+    <string name="help_compose">Skriv et nytt innlegg. Du kan legge ved opptil fire bilder eller videoer med alt-tekst, sette innholdsvarsel, lage en avstemning, sette inn emojier og velge språk og synlighet. Markdown kan brukes hvis instansen støtter det. Du kan lagre opptil tre kladder, både av innlegg og svar, men vedlegg blir ikke med i kladden.</string>
     <string name="help_profile">Profilen og innleggene dine. Velg mellom «Alle innlegg» og «Kun media». Her finner du bokmerkene og favorittene dine, og du kan redigere profilen, bytte eller legge til bruker og logge ut. Trykk på ⋮ under et av dine egne innlegg for å fremheve det på profilen. Info-ikonet øverst forteller om appen, og tannhjulet åpner innstillingene.</string>
     <string name="help_posts_title">Innlegg</string>
     <string name="help_posts">Trykk på et innlegg for å se hele tråden. Under innlegget kan du svare, dele, favorittmarkere og bokmerke. Hold inne Del eller Favoritt for å se hvem som har gjort det. ⋮ har flere valg, blant annet å kopiere teksten, slette dine egne innlegg, og dempe, blokkere eller rapportere andre.\n\nNår du svarer, kan du dra svardialogen ned for å se innlegget du svarer på. Trykk på et bilde for å se det i fullskjerm.</string>
@@ -455,5 +455,27 @@
     <plurals name="new_posts">
         <item quantity="one">%d nytt innlegg</item>
         <item quantity="other">%d nye innlegg</item>
+    </plurals>
+
+    <!-- Avstemning -->
+    <string name="poll_title">Avstemning</string>
+    <string name="poll_option">Alternativ %1$d</string>
+    <string name="poll_option_add">Legg til</string>
+    <string name="poll_option_remove">Fjern alternativ %1$d</string>
+    <string name="poll_duration">Varer %1$s</string>
+    <string name="poll_multiple">Tillat flere svar</string>
+    <string name="poll_duplicates">To alternativer er like.</string>
+    <string name="poll_no_media">En avstemning kan ikke ha bilder eller video. Fjern vedleggene eller avstemningen.</string>
+    <plurals name="poll_minutes">
+        <item quantity="one">%d minutt</item>
+        <item quantity="other">%d minutter</item>
+    </plurals>
+    <plurals name="poll_hours">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d timer</item>
+    </plurals>
+    <plurals name="poll_days">
+        <item quantity="one">%d dag</item>
+        <item quantity="other">%d dager</item>
     </plurals>
 </resources>

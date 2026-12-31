@@ -319,6 +319,14 @@ data class InstanceRule(val id: String = "", val text: String = "", val hint: St
 data class InstanceConfig(
     val statuses: StatusesConfig? = null,
     val accounts: AccountsConfig? = null,
+    val polls: PollsConfig? = null,
+)
+
+/** Grenser for avstemninger. */
+@Serializable
+data class PollsConfig(
+    @SerialName("max_options") val maxOptions: Int? = null,
+    @SerialName("max_characters_per_option") val maxCharsPerOption: Int? = null,
 )
 
 /** Grenser for kontoer (GoToSocial og nyere Mastodon oppgir antall profilfelt her). */

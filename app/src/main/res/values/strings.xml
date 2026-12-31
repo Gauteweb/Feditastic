@@ -388,7 +388,7 @@
     <string name="help_tags">One feed with all the hashtags you have chosen. Tap a hashtag in a post or in the search, then + at the top to add it. “About” at the top shows the hashtags in the feed, and lets you remove them.</string>
     <string name="help_notifications">Replies, mentions, boosts, favourites and new followers. Choose “Replies” to see only replies and mentions. If you approve followers yourself, the requests are shown at the top, where you can accept or reject them.</string>
     <string name="help_search">Type @name to find users, or #topic to find hashtags. The app does not search the text of posts. Your latest searches are listed below the search field.</string>
-    <string name="help_compose">Write a new post. You can attach up to four images or videos with alt text, add a content warning, insert emoji, and choose language and visibility. Markdown is available if the instance supports it. You can save up to three drafts, of both posts and replies, but attachments are not saved with them.</string>
+    <string name="help_compose">Write a new post. You can attach up to four images or videos with alt text, add a content warning or a poll, insert emoji, and choose language and visibility. Markdown is available if the instance supports it. You can save up to three drafts, of both posts and replies, but attachments are not saved with them.</string>
     <string name="help_profile">Your profile and your posts. Choose between “All posts” and “Media only”. Here you can find your bookmarks and favourites, edit your profile, switch or add accounts, and log out. Tap ⋮ below one of your own posts to pin it to your profile. The info icon at the top tells you about the app, and the gear opens the settings.</string>
     <string name="help_posts_title">Posts</string>
     <string name="help_posts">Tap a post to see the whole thread. Below the post you can reply, boost, favourite and bookmark. Hold Boost or Favourite to see who has done it. ⋮ has more options, such as copying the text, deleting your own posts, and muting, blocking or reporting others.\n\nWhen you reply, you can drag the reply screen down to see the post you are replying to. Tap an image to see it in full screen.</string>
@@ -455,5 +455,27 @@
     <plurals name="new_posts">
         <item quantity="one">%d new post</item>
         <item quantity="other">%d new posts</item>
+    </plurals>
+
+    <!-- Poll -->
+    <string name="poll_title">Poll</string>
+    <string name="poll_option">Option %1$d</string>
+    <string name="poll_option_add">Add option</string>
+    <string name="poll_option_remove">Remove option %1$d</string>
+    <string name="poll_duration">Lasts %1$s</string>
+    <string name="poll_multiple">Allow several answers</string>
+    <string name="poll_duplicates">Two options are the same.</string>
+    <string name="poll_no_media">A poll cannot have images or video. Remove the attachments or the poll.</string>
+    <plurals name="poll_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="poll_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="poll_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
     </plurals>
 </resources>

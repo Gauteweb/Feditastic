@@ -34,6 +34,7 @@ Here are some screenshots showing what the app looks like. It is currently only 
 - The character limit is fetched from the instance (5000 if it doesn't specify one).
 - Find your bookmarks and favourites again from the profile page.
 - Accept or reject follow requests at the top of the notifications.
+- Create polls with a chosen duration and single or multiple answers (not on Pixelfed).
 - Save up to three drafts, of both new posts and replies.
 - Mute, block and report users from ⋮ below a post or on their profile. Muted and blocked users are listed in the settings.
 - Add users to lists from their profile.

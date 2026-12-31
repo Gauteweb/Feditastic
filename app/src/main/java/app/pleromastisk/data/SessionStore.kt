@@ -25,6 +25,9 @@ data class SavedAccount(
     val postFormats: List<String> = emptyList(),
     val altLimit: Int = SessionStore.DEFAULT_ALT_LIMIT,
     val features: List<String> = emptyList(),
+    /** Instansens grenser for avstemninger; ellers Mastodons vanlige. */
+    val pollOptions: Int = 4,
+    val pollChars: Int = 50,
     val lastSeenNotification: String? = null,
     /** Om instansen er Pleroma; null til det er sjekket. */
     val isPleroma: Boolean? = null,
@@ -56,6 +59,23 @@ data class SavedAccount(
         }
 }
 
+/** En avstemning som skrives: alternativene (også tomme felt), flervalg og hvor lenge den varer. */
+@Serializable
+data class PollDraft(
+    val options: List<String> = List(MIN_OPTIONS) { "" },
+    val multiple: Boolean = false,
+    val seconds: Int = 24 * 60 * 60,
+) {
+    /** Alternativene som sendes. */
+    val filled: List<String> get() = options.map { it.trim() }.filter { it.isNotEmpty() }
+    val hasDuplicates: Boolean get() = filled.distinct().size < filled.size
+    val valid: Boolean get() = filled.size >= MIN_OPTIONS && !hasDuplicates
+
+    companion object {
+        const val MIN_OPTIONS = 2
+    }
+}
+
 /** En lagret kladd til et nytt innlegg eller et svar (bare tekst og valg – vedlegg lagres ikke). */
 @Serializable
 data class Draft(
@@ -70,6 +90,7 @@ data class Draft(
     val savedAt: Long = 0,
     /** Innlegget kladden er et svar på, eller null for et nytt innlegg. */
     val replyToId: String? = null,
+    val poll: PollDraft? = null,
 )
 
 /**

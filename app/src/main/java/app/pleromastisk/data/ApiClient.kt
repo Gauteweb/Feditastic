@@ -426,6 +426,8 @@ class ApiClient(private val store: SessionStore) {
         mediaIds: List<String>,
         contentType: String?,
         language: String? = null,
+        /** Kan ikke kombineres med vedlegg. */
+        poll: PollDraft? = null,
     ): Status {
         val body = buildJsonObject {
             put("status", text)
@@ -435,6 +437,16 @@ class ApiClient(private val store: SessionStore) {
             if (replyTo != null) put("in_reply_to_id", replyTo)
             if (mediaIds.isNotEmpty()) put("media_ids", JsonArray(mediaIds.map { JsonPrimitive(it) }))
             if (contentType != null) put("content_type", contentType)
+            if (poll != null) {
+                put(
+                    "poll",
+                    buildJsonObject {
+                        put("options", JsonArray(poll.filled.map { JsonPrimitive(it) }))
+                        put("expires_in", poll.seconds)
+                        put("multiple", poll.multiple)
+                    },
+                )
+            }
         }.toString().toRequestBody(jsonType)
         val req = builder("/api/v1/statuses")
             .header("Idempotency-Key", UUID.randomUUID().toString())

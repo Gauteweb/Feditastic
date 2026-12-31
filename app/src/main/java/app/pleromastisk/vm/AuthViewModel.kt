@@ -197,8 +197,11 @@ class AuthViewModel : ViewModel() {
             ?: emptyList()
         val features = info?.pleroma?.metadata?.features ?: emptyList()
         val altLimit = info?.descriptionLimit?.takeIf { it > 0 } ?: SessionStore.DEFAULT_ALT_LIMIT
+        val polls = info?.configuration?.polls
         store.updateAccount(key) {
             it.copy(
+                pollOptions = polls?.maxOptions?.takeIf { n -> n >= 2 } ?: it.pollOptions,
+                pollChars = polls?.maxCharsPerOption?.takeIf { n -> n > 0 } ?: it.pollChars,
                 userId = me.id, acct = me.acct, displayName = me.name, avatar = me.avatar,
                 maxChars = max, postFormats = formats, altLimit = altLimit, features = features,
                 // Uten svar fra instansen beholdes det som ble funnet sist

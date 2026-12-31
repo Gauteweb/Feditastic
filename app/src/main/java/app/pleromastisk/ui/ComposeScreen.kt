@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.EmojiEmotions
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Poll
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -86,6 +87,7 @@ import app.pleromastisk.Graph
 import app.pleromastisk.R
 import app.pleromastisk.data.Draft
 import app.pleromastisk.data.Emoji
+import app.pleromastisk.data.PollDraft
 import app.pleromastisk.data.SessionStore
 import app.pleromastisk.userMessage
 import coil.compose.AsyncImage
@@ -177,6 +179,10 @@ fun ComposeScreen(
     var sending by remember { mutableStateOf(false) }
     var loadingEdit by remember { mutableStateOf(editing) }
     var visMenu by remember { mutableStateOf(false) }
+    // Avstemning: innholdet beholdes om man slår den av og på igjen
+    var pollOn by rememberSaveable { mutableStateOf(false) }
+    var pollDraft by rememberSaveable(stateSaver = PollDraftSaver) { mutableStateOf(PollDraft()) }
+    val poll = pollDraft.takeIf { pollOn }
     var emojiOpen by rememberSaveable { mutableStateOf(false) }
     var altTarget by remember { mutableStateOf<Attachment?>(null) }
     var altSaving by remember { mutableIntStateOf(0) }
@@ -203,19 +209,21 @@ fun ComposeScreen(
     val pixelfed = Graph.store.isPixelfed
     val needsMedia = pixelfed && replyTarget == null && !editing && attachments.isEmpty()
     val canSend = !sending && !loadingEdit && !over && !uploading && altSaving == 0 && !needsMedia &&
-        (text.text.isNotBlank() || attachments.isNotEmpty())
+        // En avstemning må ha et spørsmål, og kan ikke ha vedlegg
+        (if (poll != null) poll.valid && attachments.isEmpty() && text.text.isNotBlank()
+        else text.text.isNotBlank() || attachments.isNotEmpty())
 
     fun currentDraft(id: String) = Draft(
         id = id, text = text.text, cw = cw, cwOn = cwOn, visibility = visibility,
         markdown = markdown, language = language, savedAt = System.currentTimeMillis(),
-        replyToId = replyTarget,
+        replyToId = replyTarget, poll = pollDraft.takeIf { pollOn },
     )
 
-    fun snapshot() = listOf(text.text, cw, cwOn, visibility, markdown, language).joinToString("\u0000")
+    fun snapshot() = listOf(text.text, cw, cwOn, visibility, markdown, language, pollDraft.takeIf { pollOn }).joinToString("\u0000")
 
     // Et urørt dagboknotat (bare emneknaggen) eller svar (bare omtalene) er ikke noe å lagre som kladd
     val untouched = rememberSaveable { if (diary || replyId != null) snapshot() else "" }
-    val hasContent = text.text.isNotBlank() || (cwOn && cw.isNotBlank())
+    val hasContent = text.text.isNotBlank() || (cwOn && cw.isNotBlank()) || poll?.filled?.isNotEmpty() == true
     val unsaved = draftsAllowed && hasContent && snapshot() != savedSnapshot && snapshot() != untouched
     val draftsFull = drafts.size >= SessionStore.MAX_DRAFTS && drafts.none { it.id == draftId }
 
@@ -246,6 +254,8 @@ fun ComposeScreen(
         markdown = d.markdown && markdownSupported
         language = d.language ?: language
         replyTarget = d.replyToId
+        pollOn = d.poll != null
+        pollDraft = d.poll ?: PollDraft()
         draftId = d.id
         savedSnapshot = snapshot()
         runCatching { focus.requestFocus() }
@@ -436,6 +446,7 @@ fun ComposeScreen(
                         mediaIds = mediaIds,
                         contentType = contentType,
                         language = language,
+                        poll = poll,
                     )
                     language?.let { Graph.store.language = it }
                     account?.let { DiaryReminder.posted(it, sent) }
@@ -645,6 +656,14 @@ fun ComposeScreen(
                 if (needsMedia) {
                     Text(stringResource(R.string.compose_pixelfed_needs_media), color = PT.Muted, fontSize = 13.sp)
                 }
+                if (poll != null) {
+                    val account = remember { Graph.store.active }
+                    PollEditor(poll, account?.pollOptions ?: 4, account?.pollChars ?: 50) { pollDraft = it }
+                    // Delt fra en annen app, eller lagt ved før en kladd med avstemning ble åpnet
+                    if (attachments.isNotEmpty()) {
+                        Text(stringResource(R.string.poll_no_media), color = PT.Orange, fontSize = 13.sp)
+                    }
+                }
                 if (attachments.isNotEmpty()) {
                     Row(
                         Modifier.horizontalScroll(rememberScrollState()),
@@ -721,8 +740,17 @@ fun ComposeScreen(
                     onClick = {
                         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                     },
-                    enabled = attachments.size < 4 && !loadingEdit,
+                    enabled = attachments.size < 4 && !loadingEdit && !pollOn,
                 )
+                // Pixelfed har ikke avstemninger, og en eksisterende avstemning kan ikke endres
+                if (!pixelfed && !editing) {
+                    PButton(
+                        text = "", icon = Icons.Filled.Poll,
+                        description = stringResource(R.string.poll_title),
+                        onClick = { pollOn = !pollOn }, filled = pollOn,
+                        enabled = pollOn || attachments.isEmpty(),
+                    )
+                }
                 PButton(
                     text = "", icon = Icons.Filled.Warning,
                     description = stringResource(R.string.compose_cw_toggle),
@@ -853,7 +881,7 @@ private fun DraftsDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            val preview = d.text.ifBlank { d.cw }.trim()
+                            val preview = d.text.ifBlank { d.cw }.ifBlank { d.poll?.filled?.joinToString(" / ").orEmpty() }.trim()
                             Text(
                                 preview.ifBlank { stringResource(R.string.draft_untitled) },
                                 color = PT.FgText, maxLines = 2, overflow = TextOverflow.Ellipsis,

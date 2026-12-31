@@ -34,6 +34,7 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
 - Tegngrensen hentes fra instansen (5000 hvis den ikke oppgir noe).
 - Finn igjen bokmerkene og favorittene dine fra profilsiden.
 - Godta eller avslå følgeforespørsler øverst i varslene.
+- Lag avstemninger med valgfri varighet og ett eller flere svar (ikke på Pixelfed).
 - Lagre opptil tre kladder, både av nye innlegg og svar.
 - Demp, blokker og rapporter brukere fra ⋮ under et innlegg eller på profilen. Dempede og blokkerte ligger i innstillingene.
 - Legg brukere til i lister fra profilen deres.
