@@ -386,10 +386,10 @@
     <string name="help_pf_intro">You are logged in to a Pixelfed instance. Pixelfed is all about images and video, and is part of the Fediverse: many independent servers (instances) that talk to each other. The tabs are therefore a little different from those of other accounts in the app. Here is a short overview.</string>
     <string name="help_home">Posts from the people you follow. Tap “Home ▾” at the top to switch to:\n• Local feed: public posts from your own instance. “About” at the top shows information about the instance.\n• Federated posts: public posts from the whole network your instance knows about.\n• Images and video: only posts with images or video, with the image first.\n• My lists: posts from the users in a list. Add someone with “Lists” on their profile.</string>
     <string name="help_tags">One feed with all the hashtags you have chosen. Tap a hashtag in a post or in the search, then + at the top to add it. “About” at the top shows the hashtags in the feed, and lets you remove them.</string>
-    <string name="help_notifications">Replies, mentions, boosts, favourites and new followers. Choose “Replies” to see only replies and mentions. If you approve followers yourself, the requests are shown at the top, where you can accept or reject them.</string>
+    <string name="help_notifications">Replies, mentions, boosts, favourites and new followers. Choose “Replies” to see only replies and mentions. If you approve followers yourself (turned on in “Edit profile”), the requests are shown at the top, where you can accept or reject them.</string>
     <string name="help_search">Type @name to find users, or #topic to find hashtags. The app does not search the text of posts. Your latest searches are listed below the search field.</string>
     <string name="help_compose">Write a new post. You can attach up to four images or videos with alt text, add a content warning or a poll, insert emoji, and choose language and visibility. Markdown is available if the instance supports it. You can save up to three drafts, of both posts and replies, but attachments are not saved with them.</string>
-    <string name="help_profile">Your profile and your posts. Choose between “All posts” and “Media only”. Here you can find your bookmarks and favourites, edit your profile, switch or add accounts, and log out. Tap ⋮ below one of your own posts to pin it to your profile. The info icon at the top tells you about the app, and the gear opens the settings.</string>
+    <string name="help_profile">Your profile and your posts. Choose between “All posts” and “Media only”. Here you can find your bookmarks and favourites, edit your profile, switch or add accounts, and log out. Tap Following or Followers to see the list. Tap ⋮ below one of your own posts to pin it to your profile. The info icon at the top tells you about the app, and the gear opens the settings.</string>
     <string name="help_posts_title">Posts</string>
     <string name="help_posts">Tap a post to see the whole thread. Below the post you can reply, boost, favourite and bookmark. Hold Boost or Favourite to see who has done it. ⋮ has more options, such as copying the text, deleting your own posts, and muting, blocking or reporting others.\n\nWhen you reply, you can drag the reply screen down to see the post you are replying to. Tap an image to see it in full screen.</string>
     <string name="help_chat">The chat icon at the top of “Home” opens Matrix, a separate chat service. You need a separate Matrix account to use it.</string>
@@ -478,4 +478,12 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+
+    <!-- Profil -->
+    <string name="edit_profile_locked">Approve followers yourself</string>
+    <string name="edit_profile_locked_desc">New followers must send a request, which you answer in the notifications.</string>
+    <string name="edit_profile_private">Private account</string>
+    <string name="edit_profile_private_desc">New followers must send a request, and only followers see your posts.</string>
+    <string name="edit_profile_locked_failed">The profile is saved, but the instance did not change who can follow you.</string>
+    <string name="follows_empty">No one to show. The user may have hidden the list.</string>
 </resources>

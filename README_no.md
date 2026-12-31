@@ -33,6 +33,7 @@ Her er noen skjermbilder som eksempler på hvordan appen ser ut. Den finnes per 
 - Synlighet, innholdsvarsel, opptil 4 bilder med alt-tekst, Markdown, emoji-velger og språkvalg (nn, nb, en).
 - Tegngrensen hentes fra instansen (5000 hvis den ikke oppgir noe).
 - Finn igjen bokmerkene og favorittene dine fra profilsiden.
+- Se hvem en bruker følger og følges av, og velg om du vil godkjenne følgere selv.
 - Godta eller avslå følgeforespørsler øverst i varslene.
 - Lag avstemninger med valgfri varighet og ett eller flere svar (ikke på Pixelfed).
 - Lagre opptil tre kladder, både av nye innlegg og svar.

@@ -220,6 +220,10 @@ class ApiClient(private val store: SessionStore) {
     suspend fun follow(id: String, on: Boolean): Relationship =
         post("/api/v1/accounts/$id/${if (on) "follow" else "unfollow"}")
 
+    /** De som følger kontoen, eller ([following]) dem den følger. [next] er stien fra forrige side. */
+    suspend fun follows(id: String, following: Boolean, next: String?): Page<Account> =
+        getPage(next ?: "/api/v1/accounts/$id/${if (following) "following" else "followers"}?limit=40")
+
     /** De som venter på å få følge meg. [next] er stien fra forrige side. */
     suspend fun followRequests(next: String?): Page<Account> = getPage(next ?: "/api/v1/follow_requests?limit=40")
 
@@ -509,12 +513,15 @@ class ApiClient(private val store: SessionStore) {
         header: Uri?,
         fields: List<Pair<String, String>>,
         fieldRows: Int,
+        /** Godkjenn nye følgere selv; null = uendret. */
+        locked: Boolean? = null,
     ): Account {
         // Pixelfed har ikke profilfelt eller toppbilde, og tar bare imot JPEG eller PNG som profilbilde
         val pixelfed = store.isPixelfed
         val b = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("display_name", displayName)
             .addFormDataPart("note", note)
+        locked?.let { b.addFormDataPart("locked", it.toString()) }
         if (!pixelfed) for (i in 0 until maxOf(fields.size, fieldRows)) {
             val (name, value) = fields.getOrNull(i) ?: ("" to "")
             b.addFormDataPart("fields_attributes[$i][name]", name)

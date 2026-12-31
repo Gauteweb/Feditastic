@@ -46,6 +46,7 @@ import app.pleromastisk.Graph
 import app.pleromastisk.R
 import app.pleromastisk.data.Account
 import app.pleromastisk.userMessage
+import app.pleromastisk.vm.AccountsViewModel
 import app.pleromastisk.vm.HiddenAccountsViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -210,12 +211,32 @@ fun ModerationDialog(kind: ModerationKind, account: Account, statusId: String?, 
 /** Listen over dempede eller blokkerte brukere, med knapp for å oppheve. */
 @Composable
 fun HiddenAccountsScreen(vm: HiddenAccountsViewModel, onOpenProfile: (Account) -> Unit) {
+    // Hentes på nytt hver gang siden vises, i tilfelle noe ble opphevet på en profil
+    LaunchedEffect(vm) { vm.refresh() }
+    AccountsList(vm, if (vm.blocks) R.string.blocked_empty else R.string.muted_empty, onOpenProfile) { a ->
+        PButton(stringResource(R.string.hidden_undo), { vm.undo(a) })
+    }
+}
+
+/** De som følger en konto, eller dem den følger. */
+@Composable
+fun FollowsScreen(vm: AccountsViewModel, onOpenProfile: (Account) -> Unit) {
+    LaunchedEffect(vm) { vm.ensureLoaded() }
+    AccountsList(vm, R.string.follows_empty, onOpenProfile)
+}
+
+/** Kontoer med bilde og navn, og eventuelt en knapp ([trailing]) til høyre. */
+@Composable
+private fun AccountsList(
+    vm: AccountsViewModel,
+    emptyText: Int,
+    onOpenProfile: (Account) -> Unit,
+    trailing: @Composable (Account) -> Unit = {},
+) {
     val items by vm.items.collectAsStateWithLifecycle()
     val paging by vm.paging.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     ScrollToTopOnRequest(listState)
-    // Hentes på nytt hver gang siden vises, i tilfelle noe ble opphevet på en profil
-    LaunchedEffect(vm) { vm.refresh() }
 
     LazyColumn(
         Modifier.fillMaxSize(), state = listState,
@@ -232,7 +253,7 @@ fun HiddenAccountsScreen(vm: HiddenAccountsViewModel, onOpenProfile: (Account) -
                         EmojiText(a.name, a.emojis, color = PT.Text, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text("@" + a.acct, color = PT.Muted, fontSize = 13.sp, maxLines = 1)
                     }
-                    PButton(stringResource(R.string.hidden_undo), { vm.undo(a) })
+                    trailing(a)
                 }
             }
         }
@@ -243,7 +264,7 @@ fun HiddenAccountsScreen(vm: HiddenAccountsViewModel, onOpenProfile: (Account) -
             items.isEmpty() -> item {
                 Panel {
                     Text(
-                        stringResource(if (vm.blocks) R.string.blocked_empty else R.string.muted_empty),
+                        stringResource(emptyText),
                         Modifier.padding(14.dp), color = PT.Text,
                     )
                 }

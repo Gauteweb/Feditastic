@@ -33,6 +33,7 @@ Here are some screenshots showing what the app looks like. It is currently only 
 - Visibility, content warning, up to 4 images with alt text, Markdown, emoji picker and language selection (nn, nb, en).
 - The character limit is fetched from the instance (5000 if it doesn't specify one).
 - Find your bookmarks and favourites again from the profile page.
+- See who a user follows and is followed by, and choose whether to approve followers yourself.
 - Accept or reject follow requests at the top of the notifications.
 - Create polls with a chosen duration and single or multiple answers (not on Pixelfed).
 - Save up to three drafts, of both new posts and replies.

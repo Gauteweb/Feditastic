@@ -636,6 +636,7 @@ fun AccountScreen(
     onLogout: () -> Unit,
     onSwitchAccount: () -> Unit,
     onEditProfile: () -> Unit,
+    onOpenFollows: (following: Boolean) -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenFavourites: () -> Unit,
     modifier: Modifier = Modifier,
@@ -687,8 +688,8 @@ fun AccountScreen(
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             Counter(a.statusesCount, stringResource(R.string.profile_posts))
-                            Counter(a.followingCount, stringResource(R.string.profile_following))
-                            Counter(a.followersCount, stringResource(R.string.profile_followers))
+                            Counter(a.followingCount, stringResource(R.string.profile_following)) { onOpenFollows(true) }
+                            Counter(a.followersCount, stringResource(R.string.profile_followers)) { onOpenFollows(false) }
                         }
                         Spacer(Modifier.height(12.dp))
                         if (isMe) {
@@ -801,10 +802,10 @@ private fun AccountMenu(account: Account, relationship: Relationship?, vm: Accou
 }
 
 @Composable
-private fun Counter(value: Int, label: String) {
-    Column {
+private fun Counter(value: Int, label: String, onClick: (() -> Unit)? = null) {
+    Column(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier) {
         Text(value.toString(), color = PT.Text, fontWeight = FontWeight.Bold)
-        Text(label, color = PT.Muted, style = MaterialTheme.typography.bodySmall)
+        Text(label, color = if (onClick != null) PT.Link else PT.Muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 

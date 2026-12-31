@@ -631,9 +631,9 @@ class NotificationsViewModel : ViewModel() {
     }
 }
 
-/** Dempede ([blocks] = false) eller blokkerte brukere. */
-class HiddenAccountsViewModel(val blocks: Boolean) : ViewModel() {
-    private val _items = MutableStateFlow<List<Account>>(emptyList())
+/** En liste over kontoer som hentes side for side fra [source]. */
+open class AccountsViewModel(private val source: suspend (next: String?) -> Page<Account>) : ViewModel() {
+    protected val _items = MutableStateFlow<List<Account>>(emptyList())
     val items: StateFlow<List<Account>> = _items.asStateFlow()
     private val _paging = MutableStateFlow(Paging(refreshing = true))
     val paging: StateFlow<Paging> = _paging.asStateFlow()
@@ -641,6 +641,10 @@ class HiddenAccountsViewModel(val blocks: Boolean) : ViewModel() {
     private var job: Job? = null
 
     fun refresh() = load(first = true)
+
+    fun ensureLoaded() {
+        if (job == null) refresh()
+    }
 
     fun loadMore() {
         if (_paging.value.loading || _paging.value.refreshing || next == null) return
@@ -652,7 +656,7 @@ class HiddenAccountsViewModel(val blocks: Boolean) : ViewModel() {
         job = viewModelScope.launch {
             _paging.update { it.copy(refreshing = first, loading = !first, error = null) }
             try {
-                val page = Graph.api.hiddenAccounts(blocks, if (first) null else next)
+                val page = source(if (first) null else next)
                 next = page.next
                 _items.update { old -> (if (first) page.items else old + page.items).distinctBy { it.id } }
                 _paging.value = Paging(endReached = page.next == null)
@@ -663,7 +667,10 @@ class HiddenAccountsViewModel(val blocks: Boolean) : ViewModel() {
             }
         }
     }
+}
 
+/** Dempede ([blocks] = false) eller blokkerte brukere. */
+class HiddenAccountsViewModel(val blocks: Boolean) : AccountsViewModel({ Graph.api.hiddenAccounts(blocks, it) }) {
     fun undo(account: Account) {
         viewModelScope.launch {
             try {

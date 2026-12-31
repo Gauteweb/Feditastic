@@ -215,6 +215,15 @@ fun EditProfileScreen(
                             singleLine = false, minHeight = 140.dp,
                         )
                         Counter(state.note.length, noteLimit)
+                        SwitchRow(
+                            title = stringResource(if (pixelfed) R.string.edit_profile_private else R.string.edit_profile_locked),
+                            description = stringResource(
+                                if (pixelfed) R.string.edit_profile_private_desc else R.string.edit_profile_locked_desc,
+                            ),
+                            checked = state.locked,
+                            onChange = vm::setLocked,
+                        )
+                        Spacer(Modifier.height(8.dp))
                         // Pixelfed har ikke profilfelt
                         if (!pixelfed) FieldsEditor(
                             fields = state.fields,

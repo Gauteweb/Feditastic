@@ -386,10 +386,10 @@
     <string name="help_pf_intro">Du er logget inn på en Pixelfed-instans. Pixelfed handler om bilder og video, og er en del av Fediverset: mange selvstendige tjenere (instanser) som snakker sammen. Fanene er derfor litt annerledes enn for andre brukere i appen. Her er en kort oversikt.</string>
     <string name="help_home">Innlegg fra dem du følger. Trykk på «Hjem ▾» øverst for å bytte til:\n• Lokal feed: offentlige innlegg fra din egen instans. «Om» øverst viser informasjon om instansen.\n• Fødererte innlegg: offentlige innlegg fra hele nettverket instansen din kjenner til.\n• Bilder og video: bare innlegg med bilder eller video, med bildet først.\n• Mine lister: innlegg fra brukerne i en liste. Legg noen til med «Lister» på profilen deres.</string>
     <string name="help_tags">En samlet feed med emneknaggene du har valgt. Trykk på en emneknagg i et innlegg eller i søket, og så på + øverst for å legge den til. «Om» øverst viser emneknaggene i feeden, og der kan du også fjerne dem.</string>
-    <string name="help_notifications">Svar, nevnelser, delinger, favorittmarkeringer og nye følgere. Velg «Svar» for å se bare svar og nevnelser. Godkjenner du følgere selv, vises forespørslene øverst, der du kan godta eller avslå dem.</string>
+    <string name="help_notifications">Svar, nevnelser, delinger, favorittmarkeringer og nye følgere. Velg «Svar» for å se bare svar og nevnelser. Godkjenner du følgere selv (slås på i «Rediger profil»), vises forespørslene øverst, der du kan godta eller avslå dem.</string>
     <string name="help_search">Skriv @navn for å finne brukere, eller #emne for å finne emneknagger. Appen søker ikke i teksten i innlegg. De siste søkene dine ligger under søkefeltet.</string>
     <string name="help_compose">Skriv et nytt innlegg. Du kan legge ved opptil fire bilder eller videoer med alt-tekst, sette innholdsvarsel, lage en avstemning, sette inn emojier og velge språk og synlighet. Markdown kan brukes hvis instansen støtter det. Du kan lagre opptil tre kladder, både av innlegg og svar, men vedlegg blir ikke med i kladden.</string>
-    <string name="help_profile">Profilen og innleggene dine. Velg mellom «Alle innlegg» og «Kun media». Her finner du bokmerkene og favorittene dine, og du kan redigere profilen, bytte eller legge til bruker og logge ut. Trykk på ⋮ under et av dine egne innlegg for å fremheve det på profilen. Info-ikonet øverst forteller om appen, og tannhjulet åpner innstillingene.</string>
+    <string name="help_profile">Profilen og innleggene dine. Velg mellom «Alle innlegg» og «Kun media». Her finner du bokmerkene og favorittene dine, og du kan redigere profilen, bytte eller legge til bruker og logge ut. Trykk på Følger eller Følgere for å se listen. Trykk på ⋮ under et av dine egne innlegg for å fremheve det på profilen. Info-ikonet øverst forteller om appen, og tannhjulet åpner innstillingene.</string>
     <string name="help_posts_title">Innlegg</string>
     <string name="help_posts">Trykk på et innlegg for å se hele tråden. Under innlegget kan du svare, dele, favorittmarkere og bokmerke. Hold inne Del eller Favoritt for å se hvem som har gjort det. ⋮ har flere valg, blant annet å kopiere teksten, slette dine egne innlegg, og dempe, blokkere eller rapportere andre.\n\nNår du svarer, kan du dra svardialogen ned for å se innlegget du svarer på. Trykk på et bilde for å se det i fullskjerm.</string>
     <string name="help_chat">Chat-ikonet øverst på «Hjem» åpner Matrix, en egen chattetjeneste. Der trenger du en egen Matrix-bruker.</string>
@@ -478,4 +478,12 @@
         <item quantity="one">%d dag</item>
         <item quantity="other">%d dager</item>
     </plurals>
+
+    <!-- Profil -->
+    <string name="edit_profile_locked">Godkjenn følgere selv</string>
+    <string name="edit_profile_locked_desc">Nye følgere må sende en forespørsel, som du svarer på i varslene.</string>
+    <string name="edit_profile_private">Privat konto</string>
+    <string name="edit_profile_private_desc">Nye følgere må sende en forespørsel, og bare følgere ser innleggene dine.</string>
+    <string name="edit_profile_locked_failed">Profilen er lagret, men instansen endret ikke hvem som kan følge deg.</string>
+    <string name="follows_empty">Ingen å vise. Brukeren kan ha skjult listen.</string>
 </resources>

@@ -28,6 +28,8 @@ data class EditProfileState(
     val avatar: Uri? = null,
     val header: Uri? = null,
     val fields: List<EditField> = emptyList(),
+    /** Nye følgere må godkjennes. */
+    val locked: Boolean = false,
     /** Instansens grense for antall profilfelt. */
     val maxFields: Int = 4,
     /** Satt når lagringen er ferdig; skjermen lukkes da. */
@@ -44,7 +46,7 @@ data class EditProfileState(
     val dirty: Boolean
         get() = original != null &&
             (displayName != original.displayName || note != originalNote || avatar != null || header != null ||
-                filledFields != originalFields)
+                filledFields != originalFields || locked != original.locked)
 
     val canAddField: Boolean get() = fields.size < maxFields
 }
@@ -72,7 +74,7 @@ class EditProfileViewModel : ViewModel() {
                 _state.value = EditProfileState(
                     loading = false, original = me,
                     displayName = me.displayName, note = plainNote(me),
-                    fields = fields, maxFields = maxOf(max, fields.size),
+                    fields = fields, maxFields = maxOf(max, fields.size), locked = me.locked,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -85,6 +87,7 @@ class EditProfileViewModel : ViewModel() {
 
     fun setDisplayName(v: String) = _state.update { it.copy(displayName = v) }
     fun setNote(v: String) = _state.update { it.copy(note = v) }
+    fun setLocked(v: Boolean) = _state.update { it.copy(locked = v) }
     fun setAvatar(uri: Uri?) = _state.update { it.copy(avatar = uri ?: it.avatar) }
     fun setHeader(uri: Uri?) = _state.update { it.copy(header = uri ?: it.header) }
 
@@ -119,8 +122,10 @@ class EditProfileViewModel : ViewModel() {
                     header = s.header,
                     fields = s.filledFields.map { it.name to it.value },
                     fieldRows = s.original.fields.size,
+                    locked = s.locked.takeIf { it != s.original.locked },
                 )
-                Graph.toast(Graph.str(R.string.edit_profile_saved))
+                // Si fra hvis instansen tok imot resten, men ikke dette valget
+                Graph.toast(Graph.str(if (updated.locked == s.locked) R.string.edit_profile_saved else R.string.edit_profile_locked_failed))
                 _state.update { it.copy(saving = false, saved = updated) }
             } catch (e: CancellationException) {
                 throw e

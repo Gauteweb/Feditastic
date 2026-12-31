@@ -232,7 +232,7 @@ private fun ValueRow(label: String, value: String, onClick: () -> Unit) {
 
 /** Overskrift og forklaring med bryter; hele raden kan trykkes på. */
 @Composable
-private fun SwitchRow(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, description: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

@@ -1,5 +1,6 @@
 package app.pleromastisk.ui
 
+import app.pleromastisk.vm.AccountsViewModel
 import app.pleromastisk.vm.HiddenAccountsViewModel
 import app.pleromastisk.vm.SavedPostsViewModel
 import android.Manifest
@@ -164,6 +165,12 @@ private const val INSTANCE_ABOUT = "instance_about"
 private const val SETTINGS = "settings"
 private const val HELP = "help"
 private const val MUTED = "muted"
+private const val FOLLOWING = "following/{id}"
+private const val FOLLOWERS = "followers/{id}"
+
+private fun followsRoute(id: String, following: Boolean) =
+    (if (following) FOLLOWING else FOLLOWERS).replace("{id}", Uri.encode(id))
+
 private const val BOOKMARKS = "bookmarks"
 private const val FAVOURITES = "favourites"
 private const val BLOCKED = "blocked"
@@ -707,6 +714,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                         onLogout = { auth.logout() },
                         onSwitchAccount = { showSwitcher = true },
                         onEditProfile = { nav.navigate(EDIT_PROFILE) },
+                        onOpenFollows = { following -> nav.navigate(followsRoute(me.id, following)) },
                         onOpenBookmarks = { nav.navigate(BOOKMARKS) },
                         onOpenFavourites = { nav.navigate(FAVOURITES) },
                     )
@@ -750,6 +758,17 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     HiddenAccountsScreen(vm, onOpenProfile = { nav.navigate("account/${it.id}") })
                 }
             }
+            listOf(FOLLOWING, FOLLOWERS).forEach { page ->
+                composable(page, arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
+                    val id = e.arguments?.getString("id").orEmpty()
+                    val vm: AccountsViewModel = viewModel(
+                        factory = viewModelFactory {
+                            initializer { AccountsViewModel { next -> Graph.api.follows(id, page == FOLLOWING, next) } }
+                        },
+                    )
+                    FollowsScreen(vm, onOpenProfile = { nav.navigate("account/${it.id}") })
+                }
+            }
             composable(HELP) { HelpScreen(state.isPixelfed) }
             composable(INSTANCE_ABOUT) { InstanceAboutScreen(state.isPleroma) }
             composable(CHAT) { ChatScreen(chat) }
@@ -779,6 +798,7 @@ private fun MainScaffold(auth: AuthViewModel, state: AuthState, chat: ChatSessio
                     onLogout = { auth.logout() },
                     onSwitchAccount = { showSwitcher = true },
                     onEditProfile = { nav.navigate(EDIT_PROFILE) },
+                    onOpenFollows = { following -> nav.navigate(followsRoute(id, following)) },
                     onOpenBookmarks = { nav.navigate(BOOKMARKS) },
                     onOpenFavourites = { nav.navigate(FAVOURITES) },
                 )
@@ -862,6 +882,8 @@ private fun titleFor(route: String?): String = stringResource(
         route == HELP -> R.string.help_title
         route == BOOKMARKS -> R.string.bookmarks_title
         route == FAVOURITES -> R.string.favourites_title
+        route == FOLLOWING -> R.string.profile_following
+        route == FOLLOWERS -> R.string.profile_followers
         route == MUTED -> R.string.muted_title
         route == BLOCKED -> R.string.blocked_title
         route == INSTANCE_ABOUT -> R.string.instance_about_title
